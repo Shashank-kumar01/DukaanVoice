@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Expenses — DukaanVoice</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="app-layout">
+    <header id="app-header"></header>
+
+    <main class="main-content">
+      <div class="page-container container">
+        <div id="expenses-error" class="alert-banner error" style="display: none; margin-top: 1rem;"></div>
+
+        <div class="page-header">
+          <div>
+            <h1 class="page-title" data-i18n="expenses">Expenses</h1>
+            <p class="page-subtitle" data-i18n="expensesSub">Track wholesale stock purchases, shop rent, and daily operational costs</p>
+          </div>
+          <button type="button" class="btn btn-primary" id="btn-open-expense">
+            <span>➕</span>
+            <span data-i18n="addExpense">Add Expense</span>
+          </button>
+        </div>
+
+        <!-- Summary Strip -->
+        <div class="expense-summary-strip">
+          <div class="expense-total-box">
+            <span class="total-label" data-i18n="totalExpensesPeriod">Total Expenses in Period</span>
+            <div class="total-val expense" id="total-expense-val">₹0.00</div>
+            <span class="total-count" id="total-expense-count">0 items recorded</span>
+          </div>
+
+          <div class="date-filter-box">
+            <div class="date-field">
+              <label for="filter-start-date" data-i18n="fromDate">From:</label>
+              <input type="date" id="filter-start-date" class="form-input" />
+            </div>
+            <div class="date-field">
+              <label for="filter-end-date" data-i18n="toDate">To:</label>
+              <input type="date" id="filter-end-date" class="form-input" />
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-reset-filter" style="display: none;" data-i18n="resetFilter">Reset Filter</button>
+          </div>
+        </div>
+
+        <div id="expenses-loading" class="spinner-container">
+          <div class="spinner-circle"></div>
+          <p class="spinner-text" data-i18n="loadingExpenses">Loading expenses...</p>
+        </div>
+
+        <div id="expenses-empty" class="empty-card" style="display: none;">
+          <p class="empty-title" data-i18n="noExpensesPeriod">No expenses recorded for this period.</p>
+          <button type="button" class="btn btn-primary" id="btn-empty-add-exp" style="margin-top: 1rem;">
+            <span>➕</span>
+            <span data-i18n="recordShopExpense">Record Shop Expense</span>
+          </button>
+        </div>
+
+        <div id="expenses-list" class="expense-list" style="display: none;"></div>
+      </div>
+    </main>
+
+    <nav id="bottom-nav"></nav>
+  </div>
+
+  <script type="module" src="js/expenses.js"></script>
+</body>
+</html>

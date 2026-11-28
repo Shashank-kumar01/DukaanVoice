@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Customers — DukaanVoice</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="app-layout">
+    <header id="app-header"></header>
+
+    <main class="main-content">
+      <div class="page-container container">
+        <div id="customers-error" class="alert-banner error" style="display: none; margin-top: 1rem;"></div>
+
+        <div class="page-header">
+          <div>
+            <h1 class="page-title" data-i18n="customers">Customers</h1>
+            <p class="page-subtitle" data-i18n="customersSub">Manage customer ledger khata & pending payments</p>
+          </div>
+          <a href="add-customer.html" class="btn btn-primary">
+            <span>👤</span>
+            <span data-i18n="addCustomer">Add Customer</span>
+          </a>
+        </div>
+
+        <!-- Filter bar -->
+        <div class="filter-bar">
+          <div class="search-input-wrap">
+            <input
+              type="text"
+              id="search-input"
+              class="form-input search-input"
+              placeholder="Search customer by name or phone..."
+              data-i18n-placeholder="searchCustomer"
+              aria-label="Search customer by name or phone"
+            />
+          </div>
+
+          <div class="filter-tabs">
+            <button type="button" class="filter-tab active" data-tab="ALL" id="tab-all">All</button>
+            <button type="button" class="filter-tab" data-tab="DUES" id="tab-dues">Pending Dues</button>
+            <button type="button" class="filter-tab" data-tab="SETTLED" id="tab-settled">Settled</button>
+          </div>
+        </div>
+
+        <div id="customers-loading" class="spinner-container">
+          <div class="spinner-circle"></div>
+          <p class="spinner-text" data-i18n="loadingCustomers">Loading customers...</p>
+        </div>
+
+        <div id="customers-empty" class="empty-card" style="display: none;">
+          <p class="empty-title" data-i18n="noCustomersFound">No customers found.</p>
+          <p class="empty-sub" data-i18n="addFirstCustomer">Add your first customer to start tracking udhaar.</p>
+          <a href="add-customer.html" class="btn btn-primary" style="margin-top: 1rem;">
+            <span>👤</span>
+            <span data-i18n="addCustomer">Add Customer</span>
+          </a>
+        </div>
+
+        <div id="customer-grid" class="customer-grid" style="display: none;"></div>
+      </div>
+    </main>
+
+    <nav id="bottom-nav"></nav>
+  </div>
+
+  <script type="module" src="js/customers.js"></script>
+</body>
+</html>

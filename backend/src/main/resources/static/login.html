@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Login — DukaanVoice</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="auth-page">
+    <div class="auth-card">
+      <div class="auth-header">
+        <div class="auth-logo">🎙️</div>
+        <h1 class="auth-title">Dukaan<span class="brand-voice">Voice</span></h1>
+        <p class="auth-tagline" data-i18n="tagline">Your business. Your language. Just speak.</p>
+      </div>
+
+      <div class="demo-pill-wrap">
+        <button type="button" class="demo-pill-btn" id="btn-fill-demo">
+          <span>✨</span>
+          <span data-i18n="useDemoStore">Use Demo Kirana Store (Ramesh Kumar)</span>
+        </button>
+      </div>
+
+      <div id="error-alert" class="alert-banner error" style="display: none; margin-bottom: 1.25rem;"></div>
+
+      <form id="login-form" class="auth-form">
+        <div class="form-group">
+          <label for="email" class="form-label" data-i18n="emailReq">Email Address *</label>
+          <input type="email" id="email" required placeholder="ramesh.kirana@example.com" class="form-input" />
+        </div>
+
+        <div class="form-group">
+          <label for="password" class="form-label" data-i18n="passwordReq">Password *</label>
+          <input type="password" id="password" required placeholder="Password" data-i18n-placeholder="passwordReq" class="form-input" />
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block btn-lg" id="btn-submit">
+          <span id="btn-submit-text" data-i18n="loginTitle">Login</span>
+          <span>➔</span>
+        </button>
+      </form>
+
+      <div class="auth-footer">
+        <p>
+          <span data-i18n="newToDukaan">New to DukaanVoice?</span>
+          <a href="register.html" class="auth-link" data-i18n="register">Create Shopkeeper Account</a>
+        </p>
+        <button type="button" class="btn-text-lang" id="btn-toggle-lang" data-i18n="switchLangBtn">हिन्दी में बदलें</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/login.js"></script>
+</body>
+</html>

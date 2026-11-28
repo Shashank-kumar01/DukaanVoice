@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard — DukaanVoice</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="app-layout">
+    <header id="app-header"></header>
+
+    <main class="main-content">
+      <div class="page-container container">
+        <div id="dashboard-error" class="alert-banner error" style="display: none; margin-top: 1rem;"></div>
+
+        <!-- Quick Actions Bar -->
+        <section class="quick-action-strip">
+          <button type="button" class="action-tile" id="tile-give-credit">
+            <div class="tile-icon-wrap credit">↗️</div>
+            <div class="tile-info">
+              <span class="tile-title" data-i18n="giveCredit">Give Udhaar (+)</span>
+              <span class="tile-sub" data-i18n="giveCreditSub">Give goods on credit</span>
+            </div>
+          </button>
+
+          <button type="button" class="action-tile" id="tile-receive-payment">
+            <div class="tile-icon-wrap payment">↙️</div>
+            <div class="tile-info">
+              <span class="tile-title" data-i18n="receivePayment">Receive Jama (-)</span>
+              <span class="tile-sub" data-i18n="receivePaymentSub">Record received payment</span>
+            </div>
+          </button>
+
+          <a href="add-customer.html" class="action-tile">
+            <div class="tile-icon-wrap neutral">👤</div>
+            <div class="tile-info">
+              <span class="tile-title" data-i18n="addCustomer">Add Customer</span>
+              <span class="tile-sub" data-i18n="addCustomerSub">Create customer khata</span>
+            </div>
+          </a>
+
+          <button type="button" class="action-tile" id="tile-add-expense">
+            <div class="tile-icon-wrap expense">🧾</div>
+            <div class="tile-info">
+              <span class="tile-title" data-i18n="addExpense">Add Expense</span>
+              <span class="tile-sub" data-i18n="addExpenseSub">Record shop expense</span>
+            </div>
+          </button>
+        </section>
+
+        <!-- KPI Metrics Grid -->
+        <section class="stats-grid">
+          <div class="stat-card credit">
+            <div class="stat-card-header">
+              <span class="stat-title" data-i18n="totalReceivable">Total to Receive (Udhaar)</span>
+              <div class="stat-icon-wrap credit">💰</div>
+            </div>
+            <div class="stat-value" id="stat-total-receivable">₹0.00</div>
+            <div class="stat-footer">
+              <span id="stat-dues-count">0 customers with dues</span>
+              <span class="stat-badge" id="stat-total-customers">0 total customers</span>
+            </div>
+          </div>
+
+          <div class="stat-card credit">
+            <div class="stat-card-header">
+              <span class="stat-title" data-i18n="todayCredit">Today's Udhaar Given</span>
+              <div class="stat-icon-wrap credit">↗️</div>
+            </div>
+            <div class="stat-value" id="stat-today-credit">₹0.00</div>
+            <div class="stat-footer">
+              <span data-i18n="todayCreditSub">Udhaar given today</span>
+            </div>
+          </div>
+
+          <div class="stat-card payment">
+            <div class="stat-card-header">
+              <span class="stat-title" data-i18n="todayPayment">Today's Cash Collected</span>
+              <div class="stat-icon-wrap payment">↙️</div>
+            </div>
+            <div class="stat-value" id="stat-today-payment">₹0.00</div>
+            <div class="stat-footer">
+              <span data-i18n="todayPaymentSub">Cash & UPI collected</span>
+            </div>
+          </div>
+
+          <div class="stat-card expense">
+            <div class="stat-card-header">
+              <span class="stat-title" data-i18n="todayExpenses">Today's Shop Expenses</span>
+              <div class="stat-icon-wrap expense">🧾</div>
+            </div>
+            <div class="stat-value" id="stat-today-expenses">₹0.00</div>
+            <div class="stat-footer">
+              <span data-i18n="todayExpensesSub">Wholesale & operational</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Columns: Top Debtors and Recent Transactions -->
+        <div class="dashboard-columns">
+          <!-- Top Debtors -->
+          <section class="card-box">
+            <div class="card-box-header">
+              <div class="header-title-wrap">
+                <span class="header-icon">👥</span>
+                <h3 data-i18n="topDebtors">Customers with Highest Dues</h3>
+              </div>
+              <a href="customers.html" class="link-see-all">
+                <span data-i18n="viewAll">View all</span>
+                <span>➔</span>
+              </a>
+            </div>
+            <div class="card-box-body">
+              <div id="debtors-loading" class="spinner-container">
+                <div class="spinner-circle"></div>
+              </div>
+              <div id="debtors-empty" class="empty-state" style="display: none;">
+                <p data-i18n="noDuesSettled">All accounts settled! No pending dues.</p>
+              </div>
+              <div id="debtor-list" class="debtor-list" style="display: none;"></div>
+            </div>
+          </section>
+
+          <!-- Recent Transactions -->
+          <section class="card-box">
+            <div class="card-box-header">
+              <div class="header-title-wrap">
+                <span class="header-icon">🕒</span>
+                <h3 data-i18n="recentTransactions">Recent Transactions</h3>
+              </div>
+              <a href="reports.html" class="link-see-all">
+                <span data-i18n="fullSummary">Full summary</span>
+                <span>➔</span>
+              </a>
+            </div>
+            <div class="card-box-body">
+              <div id="txns-loading" class="spinner-container">
+                <div class="spinner-circle"></div>
+              </div>
+              <div id="txns-empty" class="empty-state" style="display: none;">
+                <p data-i18n="noTxnsToday">No transactions recorded today yet.</p>
+              </div>
+              <div id="timeline-list" class="timeline-list" style="display: none;"></div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+
+    <nav id="bottom-nav"></nav>
+  </div>
+
+  <script type="module" src="js/dashboard.js"></script>
+</body>
+</html>

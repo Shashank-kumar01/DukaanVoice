@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Register — DukaanVoice</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="auth-page">
+    <div class="auth-card">
+      <div class="auth-header">
+        <div class="auth-logo">🎙️</div>
+        <h1 class="auth-title">Dukaan<span class="brand-voice">Voice</span></h1>
+        <p class="auth-tagline" data-i18n="register">Create Shopkeeper Account</p>
+      </div>
+
+      <div id="error-alert" class="alert-banner error" style="display: none; margin-bottom: 1.25rem;"></div>
+
+      <form id="register-form" class="auth-form">
+        <div class="form-group">
+          <label for="fullName" class="form-label" data-i18n="shopkeeperName">Shopkeeper Name *</label>
+          <input type="text" id="fullName" required placeholder="e.g. Ramesh Kumar" class="form-input" />
+        </div>
+
+        <div class="form-group">
+          <label for="businessName" class="form-label" data-i18n="dukaanName">Dukaan / Business Name *</label>
+          <input type="text" id="businessName" required placeholder="e.g. Ramesh Kirana Store" class="form-input" />
+        </div>
+
+        <div class="form-group">
+          <label for="email" class="form-label" data-i18n="emailReq">Email Address *</label>
+          <input type="email" id="email" required placeholder="ramesh.store@example.com" class="form-input" />
+        </div>
+
+        <div class="form-group">
+          <label for="phoneNumber" class="form-label" data-i18n="phone">Mobile Number</label>
+          <input type="tel" id="phoneNumber" placeholder="+91 98765 43210" class="form-input" />
+        </div>
+
+        <div class="form-group">
+          <label for="password" class="form-label" data-i18n="passwordMin">Password * (min 6 chars)</label>
+          <input type="password" id="password" required minlength="6" placeholder="Password" data-i18n-placeholder="passwordReq" class="form-input" />
+        </div>
+
+        <div class="form-group">
+          <label for="preferredLanguage" class="form-label" data-i18n="prefLanguage">Preferred Language</label>
+          <select id="preferredLanguage" class="form-select">
+            <option value="hi">हिन्दी (Hindi)</option>
+            <option value="en">English</option>
+          </select>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block btn-lg" id="btn-submit">
+          <span id="btn-submit-text" data-i18n="completeReg">Complete Registration</span>
+          <span>➔</span>
+        </button>
+      </form>
+
+      <div class="auth-footer">
+        <p>
+          <span data-i18n="alreadyAccount">Already have an account?</span>
+          <a href="login.html" class="auth-link" data-i18n="login">Login</a>
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/register.js"></script>
+</body>
+</html>

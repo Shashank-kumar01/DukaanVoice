@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Customer Khata — DukaanVoice</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="app-layout">
+    <header id="app-header"></header>
+
+    <main class="main-content">
+      <div class="page-container container">
+        <div id="details-error" class="alert-banner error" style="display: none; margin-top: 1rem;"></div>
+
+        <div class="back-nav-bar">
+          <a href="customers.html" class="btn-back">
+            <span>⬅️</span>
+            <span data-i18n="backToCustomers">Back to Customers</span>
+          </a>
+          <button type="button" class="btn-danger-outline" id="btn-delete-cust">
+            <span>🗑️</span>
+            <span data-i18n="deleteCustomer">Delete Customer</span>
+          </button>
+        </div>
+
+        <div id="details-loading" class="spinner-container">
+          <div class="spinner-circle"></div>
+          <p class="spinner-text" data-i18n="loadingCustomerKhata">Loading customer khata...</p>
+        </div>
+
+        <div id="details-content" style="display: none;">
+          <!-- Archival Notice Banner -->
+          <div id="cust-archived-banner" class="archived-notice-banner" style="display: none;">
+            <span class="archived-notice-icon">📦</span>
+            <span id="cust-archived-text" data-i18n="archivedCustomerNotice">This customer is archived. New transactions cannot be recorded, but all historical ledger records are preserved.</span>
+          </div>
+
+          <!-- Profile Card -->
+          <div class="customer-profile-card">
+            <div class="customer-profile-header">
+              <div class="profile-main">
+                <div class="profile-avatar" id="prof-avatar">?</div>
+                <div>
+                  <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+                    <h1 class="profile-name" id="prof-name">Customer Name</h1>
+                    <span id="prof-archived-badge" class="archived-badge" style="display: none;" data-i18n="archivedBadge">📦 Archived</span>
+                  </div>
+                  <div class="profile-meta-row">
+                    <a href="#" class="profile-meta-link" id="prof-phone">📞 <span></span></a>
+                    <span class="profile-meta-text" id="prof-address">📍 <span></span></span>
+                  </div>
+                  <div class="profile-notes" id="prof-notes" style="display: none;">
+                    <span>📝</span>
+                    <span id="prof-notes-text"></span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Balance Box -->
+              <div class="balance-box due" id="prof-balance-box">
+                <span class="balance-box-label" id="prof-balance-label">Outstanding</span>
+                <div class="balance-box-amount" id="prof-balance-amount">₹0.00</div>
+                <span class="balance-box-sub" id="prof-balance-sub">Pending money from customer</span>
+              </div>
+            </div>
+
+            <!-- Breakdown Row -->
+            <div class="balance-breakdown-row">
+              <div class="breakdown-stat">
+                <span class="breakdown-label" data-i18n="totalUdhaarGiven">Total Udhaar Given</span>
+                <span class="breakdown-value credit" id="prof-total-credit">+₹0.00</span>
+              </div>
+              <div class="breakdown-divider"></div>
+              <div class="breakdown-stat">
+                <span class="breakdown-label" data-i18n="totalPaymentRecv">Total Payment Received</span>
+                <span class="breakdown-value payment" id="prof-total-payment">-₹0.00</span>
+              </div>
+              <div class="breakdown-divider"></div>
+              <div class="breakdown-stat">
+                <span class="breakdown-label" data-i18n="totalEntries">Total Entries</span>
+                <span class="breakdown-value" id="prof-entry-count">0 transactions</span>
+              </div>
+            </div>
+
+            <!-- Dual Action Buttons -->
+            <div class="profile-action-buttons">
+              <button type="button" class="btn-credit-action" id="btn-give-udhaar">
+                <span>↗️</span>
+                <span data-i18n="btnGiveUdhaar">+ Give Udhaar (+)</span>
+              </button>
+              <button type="button" class="btn-payment-action" id="btn-receive-jama">
+                <span>↙️</span>
+                <span data-i18n="btnReceiveJama">- Receive Jama (-)</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Transaction Ledger History -->
+          <div class="card-box" style="margin-top: 1.5rem;">
+            <div class="card-box-header">
+              <div class="header-title-wrap">
+                <span class="header-icon">🕒</span>
+                <h3 data-i18n="ledgerHistory">Transaction Ledger (Khata History)</h3>
+              </div>
+              <span class="stat-badge" id="ledger-count-badge">0 entries</span>
+            </div>
+
+            <div class="card-box-body">
+              <div id="ledger-empty" class="empty-state" style="display: none;">
+                <p data-i18n="noTxnsForCust">No transactions yet for this customer.</p>
+                <p class="empty-sub" data-i18n="clickUdhaarJamaToStart">Click "+ Give Udhaar" or "- Receive Jama" above to add the first entry.</p>
+              </div>
+              <div id="ledger-timeline" class="ledger-timeline" style="display: none;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <nav id="bottom-nav"></nav>
+  </div>
+
+  <script type="module" src="js/customer-details.js"></script>
+</body>
+</html>

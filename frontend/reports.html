@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Daily Reports — DukaanVoice</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="app-layout">
+    <header id="app-header"></header>
+
+    <main class="main-content">
+      <div class="page-container container" style="max-width: 800px;">
+        <div id="reports-error" class="alert-banner error" style="display: none; margin-top: 1rem;"></div>
+
+        <div class="page-header">
+          <div>
+            <h1 class="page-title" data-i18n="reports">Daily Summary</h1>
+            <p class="page-subtitle" data-i18n="reportsSub">Daily business financial summary & cashflow (आज का हिसाब)</p>
+          </div>
+
+          <div class="date-stepper-wrap">
+            <button type="button" class="btn-date-step" id="btn-prev-day" title="Previous Day" aria-label="Previous Day" data-i18n-title="prevDay">◀</button>
+            <input type="date" id="report-date-input" class="form-input date-input" aria-label="Report Date" />
+            <button type="button" class="btn-date-step" id="btn-next-day" title="Next Day" aria-label="Next Day" data-i18n-title="nextDay">▶</button>
+          </div>
+        </div>
+
+        <div id="reports-loading" class="spinner-container">
+          <div class="spinner-circle"></div>
+          <p class="spinner-text" data-i18n="loadingReports">Calculating daily summary...</p>
+        </div>
+
+        <div id="report-card" class="report-card" style="display: none;">
+          <div class="report-card-banner">
+            <span>📅</span>
+            <h2 id="report-banner-date">Today, 22 Nov 2026</h2>
+          </div>
+
+          <!-- Net Cashflow Callout -->
+          <div class="cashflow-callout positive" id="cashflow-callout">
+            <div class="callout-icon-wrap" id="callout-icon">📈</div>
+            <div class="callout-content">
+              <span class="callout-label" data-i18n="netCashflowTitle">Net Daily Cash Balance (Cash in Hand)</span>
+              <div class="callout-amount" id="callout-amount">+₹0.00</div>
+              <span class="callout-sub" id="callout-sub">(Cash/UPI Collected minus Expenses)</span>
+            </div>
+          </div>
+
+          <!-- Metric Grid -->
+          <div class="report-grid">
+            <div class="report-metric-box credit">
+              <div class="metric-header">
+                <span class="metric-title" data-i18n="todayCredit">Today's Udhaar Given</span>
+              </div>
+              <div class="metric-value credit" id="rep-credit-val">+₹0.00</div>
+              <span class="metric-sub" id="rep-credit-sub">0 transactions</span>
+            </div>
+
+            <div class="report-metric-box payment">
+              <div class="metric-header">
+                <span class="metric-title" data-i18n="todayPayment">Today's Cash Collected</span>
+              </div>
+              <div class="metric-value payment" id="rep-payment-val">+₹0.00</div>
+              <span class="metric-sub" id="rep-payment-sub">0 payments</span>
+            </div>
+
+            <div class="report-metric-box expense">
+              <div class="metric-header">
+                <span class="metric-title" data-i18n="todayExpenses">Today's Shop Expenses</span>
+              </div>
+              <div class="metric-value expense" id="rep-expense-val">-₹0.00</div>
+              <span class="metric-sub" id="rep-expense-sub">0 expenses</span>
+            </div>
+
+            <div class="report-metric-box neutral">
+              <div class="metric-header">
+                <span class="metric-title" data-i18n="activeCustomers">Active Customers</span>
+              </div>
+              <div class="metric-value" id="rep-active-val">0</div>
+              <span class="metric-sub" data-i18n="activeCustomersSub">Distinct transacting customers</span>
+            </div>
+          </div>
+
+          <div class="report-formula-box">
+            <span class="formula-title" data-i18n="accountingFormula">Daily Financial Accounting Formula:</span>
+            <p class="formula-code" id="rep-formula-text">
+              Net Cashflow = Payment Received — Expenses
+            </p>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <nav id="bottom-nav"></nav>
+  </div>
+
+  <script type="module" src="js/reports.js"></script>
+</body>
+</html>
