@@ -1,0 +1,20 @@
+# =============================================================================
+# DukaanVoice .dockerignore
+# =============================================================================
+.git/
+.idea/
+*.iml
+.vscode/
+target/
+**/target/
+node_modules/
+**/node_modules/
+frontend-react-backup/
+*.log
+**/*.log
+logs/
+*.tmp
+*.bak
+.DS_Store
+Thumbs.db
+desktop.ini

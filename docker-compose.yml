@@ -1,0 +1,95 @@
+# =============================================================================
+# DukaanVoice — Hackathon & Local Development Docker Compose Setup
+# Zero-config startup: works directly without requiring an existing .env file.
+# Command to run: docker compose up --build
+# =============================================================================
+
+version: '3.8'
+
+services:
+  # ---------------------------------------------------------------------------
+  # Database Service (MySQL 8.0)
+  # Internal network only: Port 3306 is NOT exposed to the host machine.
+  # ---------------------------------------------------------------------------
+  mysql:
+    image: mysql:8.0
+    container_name: dukaanvoice-mysql
+    restart: unless-stopped
+    command: >
+      --character-set-server=utf8mb4
+      --collation-server=utf8mb4_unicode_ci
+      --default-authentication-plugin=mysql_native_password
+    environment:
+      MYSQL_DATABASE: dukaanvoice_db
+      MYSQL_USER: dukaanvoice_user
+      MYSQL_PASSWORD: dukaanvoice_dev_password
+      MYSQL_ROOT_PASSWORD: dukaanvoice_root_password
+    volumes:
+      - dukaanvoice_mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-pdukaanvoice_root_password"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+    networks:
+      - dukaanvoice-net
+
+  # ---------------------------------------------------------------------------
+  # Application Service (Spring Boot 3.3.5 + Java 21 + Embedded Frontend)
+  # Accessible on host at http://localhost:8080
+  # ---------------------------------------------------------------------------
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: dukaanvoice-app
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      # Server port
+      PORT: 8080
+
+      # Database connection (Connects to internal 'mysql' container on Docker network)
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/dukaanvoice_db?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
+      SPRING_DATASOURCE_USERNAME: dukaanvoice_user
+      SPRING_DATASOURCE_PASSWORD: dukaanvoice_dev_password
+
+      # Flyway automated migrations enabled in Docker for fresh schema provisioning
+      FLYWAY_ENABLED: "true"
+
+      # DEVELOPMENT-ONLY JWT Secret (Strictly for hackathon demo & local testing).
+      # Minimum 32 characters (256 bits). NEVER use this demo value in production!
+      # In production, supply a random secret via JWT_SECRET environment variable.
+      JWT_SECRET: ${JWT_SECRET:-dukaanvoice-hackathon-demo-jwt-secret-min-32-chars-key-123456}
+      JWT_EXPIRATION_MS: 86400000
+
+      # Google Gemini API Key (OPTIONAL for startup & main screens)
+      # If provided in host environment, it will be injected; otherwise defaults to empty.
+      # The main khata, customer, transaction, and report screens start without it.
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.8-flash}
+
+      # Application timezone for business metric calculations
+      DUKAANVOICE_TIMEZONE: Asia/Kolkata
+    depends_on:
+      mysql:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - dukaanvoice-net
+
+volumes:
+  dukaanvoice_mysql_data:
+    name: dukaanvoice_mysql_data
+
+networks:
+  dukaanvoice-net:
+    name: dukaanvoice-net
+    driver: bridge
