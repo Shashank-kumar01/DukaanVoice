@@ -37,11 +37,11 @@ public class GeminiConfig {
 
         return RestClient.builder()
                 .baseUrl(geminiProperties.getApiUrl())
-                .defaultHeader("Accept", MediaType.APPLICATION_JSON_VALUE, MediaType.ALL_VALUE)
+                .defaultHeader("Accept", MediaType.APPLICATION_JSON_VALUE)
                 .requestFactory(factory)
                 .messageConverters(converters -> {
-                    converters.add(0, new ByteArrayHttpMessageConverter());
-                    converters.add(1, stringConverter);
+                    converters.add(0, stringConverter);
+                    converters.add(1, new ByteArrayHttpMessageConverter());
                 })
                 .build();
     }

@@ -176,7 +176,7 @@ cd backend
 
 ### Verified Test Results
 ```text
-[INFO] Results: Tests run: 80, Failures: 0, Errors: 0, Skipped: 0
+[INFO] Results: Tests run: 83, Failures: 0, Errors: 0, Skipped: 0
 [INFO] BUILD SUCCESS
 ```
 
@@ -189,7 +189,7 @@ To enable the multilingual AI voice assistant with Google Gemini:
 2. Set the environment variable in your terminal before running:
    ```powershell
    $env:GEMINI_API_KEY="your_api_key_here"
-   $env:GEMINI_MODEL="gemini-3.8-flash"  # Optional, defaults to gemini-3.8-flash
+   $env:GEMINI_MODEL="gemini-3.5-flash-lite"  # Optional, defaults to gemini-3.5-flash-lite
    ```
 3. Alternatively, for Docker Compose on Windows PowerShell:
    ```powershell

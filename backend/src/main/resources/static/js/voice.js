@@ -1038,7 +1038,18 @@ const handleProcessTranscript = async (transcript) => {
   } catch (err) {
     if (loadingView) loadingView.style.display = 'none';
     if (inputView) inputView.style.display = 'block';
-    showVoiceAlert(err.data?.message || err.message || 'Failed to interpret command.', 'error');
+
+    const isTimeout = err.name === 'AbortError' || err.message?.toLowerCase().includes('timeout') || err.message?.toLowerCase().includes('timed out');
+    const isHindi = selectedLanguage && selectedLanguage.startsWith('hi');
+    let message;
+    if (isTimeout) {
+      message = isHindi
+        ? 'AI सेवा से संपर्क करने में समय अधिक लगा (Timeout)। कृपया दोबारा बोलें या लिखें।'
+        : 'AI voice assistant request timed out. Please try speaking or typing again.';
+    } else {
+      message = err.data?.message || err.message || (isHindi ? 'कमांड समझने में समस्या आई। कृपया दोबारा प्रयास करें।' : 'Failed to interpret command. Please try again.');
+    }
+    showVoiceAlert(message, 'error');
   }
 };
 

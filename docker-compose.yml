@@ -69,7 +69,7 @@ services:
       # If provided in host environment, it will be injected; otherwise defaults to empty.
       # The main khata, customer, transaction, and report screens start without it.
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
-      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.8-flash}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
 
       # Application timezone for business metric calculations
       DUKAANVOICE_TIMEZONE: Asia/Kolkata

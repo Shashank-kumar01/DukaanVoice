@@ -280,9 +280,8 @@ public class GeminiVoiceServiceImpl implements VoiceService {
         String apiKey = geminiProperties.getApiKey();
 
         List<String> modelsToTry = new ArrayList<>();
-        if (StringUtils.hasText(primaryModel)) {
-            modelsToTry.add(primaryModel.trim());
-        }
+        String primary = StringUtils.hasText(primaryModel) ? primaryModel.trim() : "gemini-3.5-flash-lite";
+        modelsToTry.add(primary);
         if (!modelsToTry.contains("gemini-flash-latest")) {
             modelsToTry.add("gemini-flash-latest");
         }
@@ -291,74 +290,59 @@ public class GeminiVoiceServiceImpl implements VoiceService {
         Exception lastException = null;
 
         for (String modelToUse : modelsToTry) {
-            int maxAttempts = 2; // Bounded attempts per candidate model
-            for (int attempt = 1; attempt <= maxAttempts; attempt++) {
-                try {
-                    rawResponse = geminiRestClient.post()
-                            .uri("/models/{model}:generateContent", modelToUse)
-                            .header("x-goog-api-key", apiKey)
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .body(requestPayload)
-                            .retrieve()
-                            .body(String.class);
+            try {
+                rawResponse = geminiRestClient.post()
+                        .uri("/models/{model}:generateContent", modelToUse)
+                        .header("x-goog-api-key", apiKey)
+                        .header("Accept", MediaType.APPLICATION_JSON_VALUE)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body(requestPayload)
+                        .retrieve()
+                        .body(String.class);
 
-                    if (StringUtils.hasText(rawResponse)) {
-                        log.info("Gemini Developer API call succeeded with model '{}' on attempt {}",
-                                modelToUse, attempt);
-                        if (log.isDebugEnabled()) {
-                            log.debug("Gemini response for [transcript-len={}]: {}", transcript.length(), rawResponse);
-                        }
-                        return parseGeminiResponse(rawResponse, transcript);
+                if (StringUtils.hasText(rawResponse)) {
+                    log.info("Gemini Developer API call succeeded with model '{}'", modelToUse);
+                    if (log.isDebugEnabled()) {
+                        log.debug("Gemini response for [transcript-len={}]: {}", transcript.length(), sanitizeLog(rawResponse));
                     }
-                } catch (RestClientResponseException ex) {
-                    lastException = ex;
-                    int status = ex.getStatusCode().value();
-                    String responseBody = ex.getResponseBodyAsString();
-                    log.warn("Gemini API HTTP {} error for model '{}' on attempt {}: {}", status, modelToUse, attempt, responseBody);
-
-                    // 1. Non-retryable: Authentication / Authorization (401, 403)
-                    if (status == 401 || status == 403) {
-                        throw new GeminiAuthException("Gemini API authentication failed with HTTP " + status);
-                    }
-
-                    // 2. Non-retryable: Bad Request (400)
-                    if (status == 400) {
-                        if (responseBody != null && responseBody.contains("API_KEY_INVALID")) {
-                            throw new GeminiAuthException("Gemini API key is invalid.");
-                        }
-                        throw new RuntimeException("Invalid request to Gemini API: " + responseBody);
-                    }
-
-                    // 3. Quota Exhaustion (429 with RESOURCE_EXHAUSTED or quota)
-                    if (status == 429 && responseBody != null &&
-                            (responseBody.contains("RESOURCE_EXHAUSTED") || responseBody.toLowerCase().contains("quota"))) {
-                        throw new GeminiQuotaExhaustedException("Gemini API quota exhausted.");
-                    }
-
-                    // 4. Temporary / Retryable errors: 503, 500, or transient 429
-                    if (attempt < maxAttempts && (status == 503 || status == 500 || status == 429)) {
-                        long backoffMs = (long) Math.pow(2, attempt - 1) * 1000 + (long) (Math.random() * 250);
-                        log.info("Temporary Gemini failure (HTTP {}), retrying model '{}' after {} ms...", status, modelToUse, backoffMs);
-                        sleepQuietly(backoffMs);
-                        continue;
-                    }
-                    // Break attempt loop to try next candidate model
-                    break;
-                } catch (ResourceAccessException ex) {
-                    lastException = ex;
-                    log.warn("Network timeout error calling Gemini model '{}' on attempt {}: {}", modelToUse, attempt, ex.getMessage());
-                    if (attempt < maxAttempts) {
-                        long backoffMs = (long) Math.pow(2, attempt - 1) * 1000 + (long) (Math.random() * 250);
-                        log.info("Timeout on model '{}', retrying after {} ms...", modelToUse, backoffMs);
-                        sleepQuietly(backoffMs);
-                        continue;
-                    }
-                    break;
-                } catch (Exception ex) {
-                    lastException = ex;
-                    log.warn("Unexpected error calling Gemini model '{}' on attempt {}: {}", modelToUse, attempt, ex.getMessage());
-                    break;
+                    return parseGeminiResponse(rawResponse, transcript);
                 }
+            } catch (RestClientResponseException ex) {
+                lastException = ex;
+                int status = ex.getStatusCode().value();
+                String responseBody = ex.getResponseBodyAsString();
+                log.warn("Gemini API HTTP {} error for model '{}': {}", status, modelToUse, sanitizeLog(responseBody));
+
+                // 1. Non-retryable: Authentication / Authorization (401, 403)
+                if (status == 401 || status == 403) {
+                    throw new GeminiAuthException("Gemini API authentication failed with HTTP " + status);
+                }
+
+                // 2. Non-retryable: Bad Request (400)
+                if (status == 400) {
+                    if (responseBody != null && responseBody.contains("API_KEY_INVALID")) {
+                        throw new GeminiAuthException("Gemini API key is invalid.");
+                    }
+                    throw new RuntimeException("Invalid request to Gemini API (HTTP 400): " + extractErrorMessage(responseBody));
+                }
+
+                // 3. Quota Exhaustion / Rate limit (429) - avoid retrying the same model repeatedly
+                if (status == 429) {
+                    throw new GeminiQuotaExhaustedException("Gemini API quota or rate limit reached (HTTP 429).");
+                }
+
+                // 4. Overloaded / Temporary Server Errors (503, 500)
+                // Avoid retrying the same model repeatedly when 503; break immediately to next candidate model
+                if (status == 503 || status == 500) {
+                    log.warn("Gemini model '{}' is unavailable or overloaded (HTTP {}). Moving to next candidate...", modelToUse, status);
+                }
+            } catch (ResourceAccessException ex) {
+                lastException = ex;
+                log.warn("Network timeout error calling Gemini model '{}': {}", modelToUse, sanitizeLog(ex.getMessage()));
+                // Do not retry the same model repeatedly on timeout; break to next candidate model
+            } catch (Exception ex) {
+                lastException = ex;
+                log.warn("Unexpected error calling Gemini model '{}': {}", modelToUse, sanitizeLog(ex.getMessage()));
             }
         }
 
@@ -382,6 +366,28 @@ public class GeminiVoiceServiceImpl implements VoiceService {
         }
     }
 
+    private String sanitizeLog(String msg) {
+        if (msg == null) {
+            return "";
+        }
+        return msg.replaceAll("(?i)(key|token|secret|api[-_]?key)=[^&\\s\"]+", "$1=***")
+                  .replaceAll("(?i)x-goog-api-key:[^\\r\\n]+", "x-goog-api-key: ***");
+    }
+
+    private String extractErrorMessage(String responseBody) {
+        if (!StringUtils.hasText(responseBody)) {
+            return "Bad Request";
+        }
+        try {
+            JsonNode tree = objectMapper.readTree(responseBody);
+            if (tree.has("error") && tree.get("error").has("message")) {
+                return sanitizeLog(tree.get("error").get("message").asText());
+            }
+        } catch (Exception ignored) {
+        }
+        return sanitizeLog(responseBody);
+    }
+
     /**
      * Parses the Gemini Developer API response body into ExtractedVoiceData.
      */
@@ -390,7 +396,20 @@ public class GeminiVoiceServiceImpl implements VoiceService {
             throw new RuntimeException("Empty response received from Gemini API");
         }
 
-        JsonNode root = objectMapper.readTree(responseJson);
+        JsonNode root;
+        try {
+            root = objectMapper.readTree(responseJson);
+        } catch (Exception e) {
+            log.warn("Gemini response is not valid JSON [len={}]: {}", responseJson.length(), sanitizeLog(responseJson));
+            throw new RuntimeException("Invalid JSON response from Gemini API: " + sanitizeLog(responseJson));
+        }
+
+        if (root.has("error")) {
+            String errorMsg = root.path("error").path("message").asText("Gemini API error");
+            int errorCode = root.path("error").path("code").asInt(0);
+            throw new RuntimeException("Gemini API error (HTTP " + errorCode + "): " + sanitizeLog(errorMsg));
+        }
+
         JsonNode candidates = root.path("candidates");
         if (candidates.isMissingNode() || !candidates.isArray() || candidates.isEmpty()) {
             throw new RuntimeException("No candidates returned by Gemini");

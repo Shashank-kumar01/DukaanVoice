@@ -72,7 +72,7 @@ class VoiceServiceTest {
     void setUp() {
         geminiProperties = new GeminiProperties();
         geminiProperties.setApiKey("test-gemini-key");
-        geminiProperties.setModel("gemini-3.8-flash");
+        geminiProperties.setModel("gemini-3.5-flash-lite");
 
         objectMapper = new ObjectMapper();
 
@@ -488,7 +488,7 @@ class VoiceServiceTest {
     }
 
     @Test
-    @DisplayName("Should handle quota exhaustion separately")
+    @DisplayName("Should handle quota exhaustion immediately without retry loop")
     void testQuotaExhaustedHandling() {
         when(securityUtils.getCurrentUserId()).thenReturn(1L);
         when(responseSpec.body(String.class)).thenThrow(new RestClientResponseException("Too Many Requests", 429, "Too Many Requests", null, "RESOURCE_EXHAUSTED: quota exceeded".getBytes(), null));
@@ -498,11 +498,12 @@ class VoiceServiceTest {
 
         assertEquals(VoiceStatus.ERROR, res.getStatus());
         assertTrue(res.getMessage().contains("कोटा") || res.getMessage().contains("quota"));
+        verify(responseSpec, times(1)).body(String.class);
         verifyNoInteractions(ledgerEntryRepository);
     }
 
     @Test
-    @DisplayName("Should retry on temporary 503 error and succeed when second attempt succeeds")
+    @DisplayName("Should try fallback model on 503 and succeed when fallback succeeds")
     void testTemporaryFailureAndRetry() {
         when(securityUtils.getCurrentUserId()).thenReturn(1L);
         when(customerRepository.findByUserIdOrderByNameAsc(1L)).thenReturn(List.of(customer2));
@@ -535,6 +536,59 @@ class VoiceServiceTest {
         assertEquals(VoiceStatus.SUCCESS, res.getStatus());
         assertEquals("Ramesh", res.getExtractedCustomerName());
         assertEquals(new BigDecimal("250.00"), res.getAmount());
+        verify(responseSpec, times(2)).body(String.class);
+    }
+
+    @Test
+    @DisplayName("Should fail over to fallback on 503 and return friendly busy message if all models fail")
+    void testAllModelsFailWith503() {
+        when(securityUtils.getCurrentUserId()).thenReturn(1L);
+        when(responseSpec.body(String.class))
+                .thenThrow(new RestClientResponseException("Service Unavailable", 503, "Service Unavailable", null, "High demand".getBytes(), null));
+
+        VoiceInterpretRequest req = new VoiceInterpretRequest("Ramesh ko 200 udhaar diya", "hi-IN");
+        VoiceInterpretResponse res = voiceService.interpretCommand(req);
+
+        assertEquals(VoiceStatus.ERROR, res.getStatus());
+        assertTrue(res.getMessage().contains("व्यस्त") || res.getMessage().contains("traffic") || res.getMessage().contains("503"));
+        verify(responseSpec, times(2)).body(String.class);
+        verifyNoInteractions(ledgerEntryRepository);
+    }
+
+    @Test
+    @DisplayName("Should safely handle JSON error payload returned by Gemini")
+    void testGeminiJsonErrorPayloadHandling() {
+        when(securityUtils.getCurrentUserId()).thenReturn(1L);
+        when(responseSpec.body(String.class)).thenReturn("""
+                {
+                  "error": {
+                    "code": 500,
+                    "message": "Internal error encountered.",
+                    "status": "INTERNAL"
+                  }
+                }
+                """);
+
+        VoiceInterpretRequest req = new VoiceInterpretRequest("Ramesh ko 200 udhaar diya", "hi-IN");
+        VoiceInterpretResponse res = voiceService.interpretCommand(req);
+
+        assertEquals(VoiceStatus.ERROR, res.getStatus());
+        assertNotNull(res.getMessage());
+        verifyNoInteractions(ledgerEntryRepository);
+    }
+
+    @Test
+    @DisplayName("Should safely handle non-JSON or unexpected octet-stream response")
+    void testUnexpectedOctetStreamResponseHandling() {
+        when(securityUtils.getCurrentUserId()).thenReturn(1L);
+        when(responseSpec.body(String.class)).thenReturn("OCTET_STREAM_BINARY_DATA_NOT_JSON");
+
+        VoiceInterpretRequest req = new VoiceInterpretRequest("Ramesh ko 200 udhaar diya", "hi-IN");
+        VoiceInterpretResponse res = voiceService.interpretCommand(req);
+
+        assertEquals(VoiceStatus.ERROR, res.getStatus());
+        assertNotNull(res.getMessage());
+        verifyNoInteractions(ledgerEntryRepository);
     }
 
     @Test

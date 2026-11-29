@@ -18,19 +18,19 @@ public class GeminiProperties {
     private String apiUrl = "https://generativelanguage.googleapis.com/v1beta";
 
     /**
-     * Gemini model name (default: gemini-3.8-flash). Configurable via GEMINI_MODEL.
+     * Gemini model name (default: gemini-3.5-flash-lite). Configurable via GEMINI_MODEL.
      */
-    private String model = "gemini-3.8-flash";
+    private String model = "gemini-3.5-flash-lite";
 
     /**
-     * HTTP connect timeout in milliseconds (default: 10 seconds).
+     * HTTP connect timeout in milliseconds (default: 5 seconds).
      */
-    private int connectTimeoutMs = 10000;
+    private int connectTimeoutMs = 5000;
 
     /**
-     * HTTP read timeout in milliseconds (default: 60 seconds).
+     * HTTP read timeout in milliseconds (default: 12 seconds).
      */
-    private int readTimeoutMs = 60000;
+    private int readTimeoutMs = 12000;
 
     public String getApiKey() {
         return apiKey;
@@ -53,7 +53,7 @@ public class GeminiProperties {
     }
 
     public void setModel(String model) {
-        this.model = model != null && !model.isBlank() ? model.trim() : "gemini-3.8-flash";
+        this.model = model != null && !model.isBlank() ? model.trim() : "gemini-3.5-flash-lite";
     }
 
     public int getConnectTimeoutMs() {
