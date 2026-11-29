@@ -73,6 +73,9 @@ services:
 
       # Application timezone for business metric calculations
       DUKAANVOICE_TIMEZONE: Asia/Kolkata
+
+      # Demo Kirana Store Data (Enabled in Docker Compose for hackathon evaluator quick-test)
+      DUKAANVOICE_DEMO_DATA_ENABLED: "true"
     depends_on:
       mysql:
         condition: service_healthy

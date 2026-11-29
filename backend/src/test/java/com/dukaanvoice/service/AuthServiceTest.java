@@ -110,6 +110,8 @@ class AuthServiceTest {
         User user = new User("ramesh@example.com", "$2a$10$hash", "Ramesh Kumar", "Ramesh Kirana", "9876543210", "en");
         user.setId(1L);
 
+        when(userRepository.existsByEmail("ramesh@example.com")).thenReturn(true);
+
         CustomUserDetails userDetails = new CustomUserDetails(user);
         Authentication authentication = mock(Authentication.class);
         when(authentication.getPrincipal()).thenReturn(userDetails);
@@ -124,5 +126,65 @@ class AuthServiceTest {
         assertNotNull(response);
         assertEquals("login.jwt.token", response.getToken());
         assertEquals("ramesh@example.com", response.getUser().getEmail());
+    }
+
+    @Test
+    @DisplayName("Should return account-not-found when email is not registered")
+    void testLoginUnknownEmailReturnsAccountNotFound() {
+        LoginRequest request = new LoginRequest("unknown@example.com", "Password@123");
+
+        when(userRepository.existsByEmail("unknown@example.com")).thenReturn(false);
+
+        com.dukaanvoice.exception.ResourceNotFoundException ex = assertThrows(
+                com.dukaanvoice.exception.ResourceNotFoundException.class,
+                () -> authService.login(request)
+        );
+
+        assertTrue(ex.getMessage().contains("No account found with this email"));
+        verify(authenticationManager, never()).authenticate(any());
+    }
+
+    @Test
+    @DisplayName("Should return incorrect-password when registered user supplies wrong password")
+    void testLoginIncorrectPassword() {
+        LoginRequest request = new LoginRequest("ramesh@example.com", "WrongPassword@123");
+
+        when(userRepository.existsByEmail("ramesh@example.com")).thenReturn(true);
+        when(authenticationManager.authenticate(any(UsernamePasswordAuthenticationToken.class)))
+                .thenThrow(new org.springframework.security.authentication.BadCredentialsException("Bad credentials"));
+
+        assertThrows(
+                org.springframework.security.authentication.BadCredentialsException.class,
+                () -> authService.login(request)
+        );
+
+        verify(authenticationManager).authenticate(any(UsernamePasswordAuthenticationToken.class));
+    }
+
+    @Test
+    @DisplayName("Should successfully authenticate demo credentials (ramesh.kirana@example.com)")
+    void testDemoCredentialsLoginSuccess() {
+        LoginRequest request = new LoginRequest("ramesh.kirana@example.com", "Password@123");
+
+        User demoUser = new User("ramesh.kirana@example.com", "$2a$10$encodedHash", "Ramesh Kumar", "Ramesh Kirana Store", "+91 98765 43210", "hi");
+        demoUser.setId(1L);
+
+        when(userRepository.existsByEmail("ramesh.kirana@example.com")).thenReturn(true);
+
+        CustomUserDetails userDetails = new CustomUserDetails(demoUser);
+        Authentication authentication = mock(Authentication.class);
+        when(authentication.getPrincipal()).thenReturn(userDetails);
+
+        when(authenticationManager.authenticate(any(UsernamePasswordAuthenticationToken.class))).thenReturn(authentication);
+        when(jwtUtils.generateToken(userDetails)).thenReturn("demo.jwt.token");
+        when(jwtUtils.getExpirationMs()).thenReturn(86400000L);
+        when(userRepository.findById(1L)).thenReturn(Optional.of(demoUser));
+
+        AuthResponse response = authService.login(request);
+
+        assertNotNull(response);
+        assertEquals("demo.jwt.token", response.getToken());
+        assertEquals("ramesh.kirana@example.com", response.getUser().getEmail());
+        assertEquals("Ramesh Kirana Store", response.getUser().getBusinessName());
     }
 }

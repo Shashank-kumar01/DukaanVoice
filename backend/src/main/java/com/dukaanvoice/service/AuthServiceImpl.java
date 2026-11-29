@@ -77,6 +77,11 @@ public class AuthServiceImpl implements AuthService {
     @Override
     public AuthResponse login(LoginRequest request) {
         String normalizedEmail = request.getEmail().trim().toLowerCase();
+
+        if (!userRepository.existsByEmail(normalizedEmail)) {
+            throw new com.dukaanvoice.exception.ResourceNotFoundException("No account found with this email. Please check your email or register.");
+        }
+
         Authentication authentication = authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(normalizedEmail, request.getPassword())
         );
