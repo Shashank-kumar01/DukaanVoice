@@ -118,7 +118,7 @@ export const reportApi = {
 
 // Voice Assistant API (Phase 2)
 export const voiceApi = {
-  interpret: (transcript, language = 'hi-IN', timeoutMs = 15000) => {
+  interpret: (transcript, language = 'hi-IN', timeoutMs = 40000) => {
     const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
     const timeoutId = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
 
