@@ -76,7 +76,7 @@ DukaanVoice/
 
 ### Phase 2: AI-Powered Multilingual Voice Assistant
 - [x] **Natural Voice Commands**: Understands Hindi, Indian English, and Hinglish phrases (e.g., *"रमेश को 250 का उधार दिया"*, *"Received 500 from Priya"*, *"दुकान के लिए 120 का दूध लिया"*, *"अमित का हिसाब दिखाओ"*).
-- [x] **Official Gemini Developer API**: Configurable default model `gemini-3.8-flash` via `GEMINI_MODEL`, invoked strictly from the Spring Boot backend using Spring 6 `RestClient`.
+- [x] **Official Gemini Developer API**: Configurable default model `gemini-3.5-flash-lite` via `GEMINI_MODEL`, invoked strictly from the Spring Boot backend using Spring 6 `RestClient`.
 - [x] **Backend Entity & Customer Resolution**: Gemini extracts the spoken customer name; the Java backend independently matches the customer against the authenticated shopkeeper's database records. Never trusts the LLM to invent customer IDs.
 - [x] **Ambiguity Handling**: If multiple registered customers match the spoken name (e.g., "Ramesh Kumar" and "Ramesh Yadav"), returns `AMBIGUOUS_CUSTOMER` and presents a disambiguation picker to the shopkeeper.
 - [x] **Financial Transaction Safeguards**:
