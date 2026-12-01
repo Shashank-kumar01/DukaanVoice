@@ -1,6 +1,6 @@
-
 package com.dukaanvoice.security;
 
+import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -12,6 +12,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
@@ -45,49 +46,55 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         String token = parseJwt(request);
         String uri = request.getRequestURI();
 
-        try {
-            if (token == null) {
-                log.warn("JWT missing: {} {}", request.getMethod(), uri);
+        if (token != null) {
+            try {
+                if (jwtUtils.validateToken(token)) {
+                    String username = jwtUtils.getUsernameFromToken(token);
 
-            } else if (!jwtUtils.validateToken(token)) {
-                log.warn("JWT validation failed: {} {}",
-                        request.getMethod(), uri);
+                    UserDetails userDetails =
+                            userDetailsService.loadUserByUsername(username);
 
-            } else {
-                String username = jwtUtils.getUsernameFromToken(token);
+                    if (userDetails != null && userDetails.isEnabled()
+                            && userDetails.isAccountNonLocked()
+                            && userDetails.isAccountNonExpired()
+                            && userDetails.isCredentialsNonExpired()) {
 
-                UserDetails userDetails =
-                        userDetailsService.loadUserByUsername(username);
+                        UsernamePasswordAuthenticationToken authentication =
+                                new UsernamePasswordAuthenticationToken(
+                                        userDetails,
+                                        null,
+                                        userDetails.getAuthorities()
+                                );
 
-                UsernamePasswordAuthenticationToken authentication =
-                        new UsernamePasswordAuthenticationToken(
-                                userDetails,
-                                null,
-                                userDetails.getAuthorities()
+                        authentication.setDetails(
+                                new WebAuthenticationDetailsSource()
+                                        .buildDetails(request)
                         );
 
-                authentication.setDetails(
-                        new WebAuthenticationDetailsSource()
-                                .buildDetails(request)
-                );
+                        SecurityContextHolder.getContext()
+                                .setAuthentication(authentication);
 
-                SecurityContextHolder.getContext()
-                        .setAuthentication(authentication);
-
-                log.debug("JWT authenticated: {} {}",
-                        request.getMethod(), uri);
+                        log.debug("JWT authenticated: {} {}",
+                                request.getMethod(), uri);
+                    } else {
+                        log.warn("User account status invalid: {} {}", username, uri);
+                    }
+                } else {
+                    log.warn("JWT validation failed: {} {}", request.getMethod(), uri);
+                }
+            } catch (JwtException | IllegalArgumentException ex) {
+                // Expected token parsing / format validation failures
+                log.warn("Invalid JWT token on {} {}: {}", request.getMethod(), uri, ex.getMessage());
+            } catch (UsernameNotFoundException ex) {
+                // Expected when a validly signed token contains a subject that no longer exists in DB
+                log.warn("User not found from JWT token on {} {}: {}", request.getMethod(), uri, ex.getMessage());
             }
-
-            filterChain.doFilter(request, response);
-
-        } catch (Exception ex) {
-            SecurityContextHolder.clearContext();
-
-            log.error("Authentication processing failed: {} {}",
-                    request.getMethod(), uri, ex);
-
-            throw ex;
+            // Unexpected database/infrastructure exceptions (DataAccessException, etc.)
+            // are NOT caught here and propagate naturally to be handled as HTTP 500 errors.
         }
+
+        // Continue the filter chain strictly OUTSIDE the authentication try-catch block
+        filterChain.doFilter(request, response);
     }
 
     private String parseJwt(HttpServletRequest request) {

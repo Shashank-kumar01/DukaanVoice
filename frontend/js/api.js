@@ -117,17 +117,79 @@ export const reportApi = {
 };
 
 // Voice Assistant API (Phase 2)
-export const voiceApi = {
-  interpret: (transcript, language = 'hi-IN', timeoutMs = 15000) => {
-    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    const timeoutId = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+let isVoiceInterpretInProgress = false;
 
-    return request('/voice/interpret', {
-      method: 'POST',
-      body: { transcript, language },
-      signal: controller ? controller.signal : undefined,
-    }).finally(() => {
-      if (timeoutId) clearTimeout(timeoutId);
-    });
+/**
+ * Validates if an error is a genuine transient network failure (e.g. socket reset,
+ * HTTP/2 protocol reset, connection drop) where no HTTP response was ever received.
+ * Does NOT retry programming TypeErrors, aborts/timeouts, or HTTP error responses (4xx, 5xx).
+ */
+export function isTransientNetworkError(err) {
+  // If an HTTP response was received (401, 403, 429, 500, etc.), err.status is set -> NEVER retry
+  if (err && typeof err.status === 'number') {
+    return false;
+  }
+  // Client abort or timeout -> NEVER retry
+  if (err?.name === 'AbortError') {
+    return false;
+  }
+  // Must be a TypeError originating from fetch rejection with genuine network failure messages
+  if (err?.name !== 'TypeError') {
+    return false;
+  }
+  const msg = (err?.message || '').toLowerCase();
+  return (
+    msg === 'failed to fetch' ||
+    msg === 'load failed' ||
+    msg.includes('networkerror') ||
+    msg.includes('network error') ||
+    msg.includes('err_http2_protocol_error') ||
+    msg.includes('connection reset')
+  );
+}
+
+export const voiceApi = {
+  interpret: async (transcript, language = 'hi-IN', timeoutMs = 40000) => {
+    // Prevent duplicate simultaneous requests
+    if (isVoiceInterpretInProgress) {
+      const busyError = new Error('A voice command is already being processed.');
+      busyError.status = 409;
+      throw busyError;
+    }
+
+    isVoiceInterpretInProgress = true;
+
+    const executeCall = () => {
+      const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timeoutId = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+
+      return request('/voice/interpret', {
+        method: 'POST',
+        body: { transcript, language },
+        signal: controller ? controller.signal : undefined,
+      }).finally(() => {
+        if (timeoutId) clearTimeout(timeoutId);
+      });
+    };
+
+    try {
+      try {
+        return await executeCall();
+      } catch (firstErr) {
+        // Only retry genuine transient network failures (fetch rejected without any HTTP response headers)
+        // Never retry if an HTTP response was received (401, 403, 429, 500, etc.)
+        // Never retry programming TypeErrors, manual user aborts, or timeouts
+        if (!isTransientNetworkError(firstErr)) {
+          throw firstErr;
+        }
+
+        console.warn('Transient network failure on /voice/interpret. Retrying once...', firstErr.message);
+        // Brief delay before single retry to allow socket to reset cleanly
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        return await executeCall();
+      }
+    } finally {
+      isVoiceInterpretInProgress = false;
+    }
   },
 };
