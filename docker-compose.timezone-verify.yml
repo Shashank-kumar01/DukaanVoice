@@ -1,0 +1,100 @@
+# =============================================================================
+# DukaanVoice — Isolated Local MySQL 8 Timezone Verification Environment
+#
+# Purpose:
+#   Safe, staging-style local MySQL 8.0 + Spring Boot ('prod' profile) setup
+#   for verifying Flyway V1-V4, Hibernate ddl-auto=validate, and UTC/IST behavior
+#   without touching existing Docker volumes, docker-compose.yml, .env, or prod.
+#
+# Usage:
+#   docker compose -f docker-compose.timezone-verify.yml up --build -d
+# =============================================================================
+
+name: dukaanvoice-tz-verify
+
+services:
+  mysql-tz-verify:
+    image: mysql:8.0
+    container_name: dukaanvoice-mysql-tz-verify
+    restart: "no"
+    command: >
+      --character-set-server=utf8mb4
+      --collation-server=utf8mb4_unicode_ci
+      --default-authentication-plugin=mysql_native_password
+      --default-time-zone=+00:00
+    environment:
+      TZ: UTC
+      MYSQL_DATABASE: dukaanvoice_tz_verify
+      MYSQL_USER: tz_verify_user
+      MYSQL_PASSWORD: tz_verify_local_password
+      MYSQL_ROOT_PASSWORD: tz_verify_root_password
+    # Intentionally NO 'ports:' mapping: reachable only on private Docker network.
+    volumes:
+      - dukaanvoice_tz_verify_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-ptz_verify_root_password"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+    networks:
+      - dukaanvoice-tz-verify-net
+
+  app-tz-verify:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: dukaanvoice-app-tz-verify
+    restart: "no"
+    ports:
+      # Bound to loopback only on 8081 to avoid conflicts and public exposure
+      - "127.0.0.1:8081:8080"
+    environment:
+      # Simulate production UTC OS & JVM timezone alongside Asia/Kolkata business timezone
+      TZ: UTC
+      JAVA_TOOL_OPTIONS: -Duser.timezone=UTC
+      SPRING_PROFILES_ACTIVE: prod
+      PORT: 8080
+
+      # Connect strictly to the isolated verification MySQL container
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql-tz-verify:3306/dukaanvoice_tz_verify?useSSL=false&serverTimezone=UTC&forceConnectionTimeZoneToSession=true&allowPublicKeyRetrieval=true
+      SPRING_DATASOURCE_USERNAME: tz_verify_user
+      SPRING_DATASOURCE_PASSWORD: tz_verify_local_password
+
+      # Production-grade schema check & Flyway V1-V4 execution
+      SPRING_JPA_HIBERNATE_DDL_AUTO: validate
+      FLYWAY_ENABLED: "true"
+
+      # Throwaway local-only JWT secret (>= 32 chars). Never reuse in production.
+      JWT_SECRET: tz-verify-local-only-jwt-secret-not-for-production-32chars
+      JWT_EXPIRATION_MS: 86400000
+
+      # Loopback CORS only; no .env reuse
+      CORS_ALLOWED_ORIGINS: http://127.0.0.1:8081,http://localhost:8081
+
+      # External AI not needed for timezone verification
+      GEMINI_API_KEY: ""
+
+      # Business timezone & clean database (no demo data by default)
+      DUKAANVOICE_TIMEZONE: Asia/Kolkata
+      DUKAANVOICE_DEMO_DATA_ENABLED: "false"
+    depends_on:
+      mysql-tz-verify:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - dukaanvoice-tz-verify-net
+
+volumes:
+  dukaanvoice_tz_verify_data:
+    name: dukaanvoice_tz_verify_data
+
+networks:
+  dukaanvoice-tz-verify-net:
+    name: dukaanvoice-tz-verify-net
+    driver: bridge

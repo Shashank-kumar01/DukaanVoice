@@ -52,7 +52,7 @@ services:
       PORT: 8080
 
       # Database connection (Connects to internal 'mysql' container on Docker network)
-      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/dukaanvoice_db?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/dukaanvoice_db?useSSL=false&serverTimezone=UTC&forceConnectionTimeZoneToSession=true&allowPublicKeyRetrieval=true
       SPRING_DATASOURCE_USERNAME: dukaanvoice_user
       SPRING_DATASOURCE_PASSWORD: dukaanvoice_dev_password
 

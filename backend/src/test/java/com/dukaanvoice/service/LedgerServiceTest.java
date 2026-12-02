@@ -20,6 +20,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.Optional;
 
@@ -66,7 +67,7 @@ class LedgerServiceTest {
                 LedgerEntryType.CREDIT_GIVEN,
                 new BigDecimal("500.00"),
                 "5kg Flour & 1L Cooking Oil",
-                LocalDateTime.now(),
+                Instant.now(),
                 "TXN-001"
         );
         savedEntry.setId(55L);
@@ -150,7 +151,7 @@ class LedgerServiceTest {
                 LedgerEntryType.PAYMENT_RECEIVED,
                 new BigDecimal("300.00"),
                 "UPI Payment",
-                LocalDateTime.now(),
+                Instant.now(),
                 "IDEM-PAY-99"
         );
         existingEntry.setId(105L);
@@ -178,7 +179,7 @@ class LedgerServiceTest {
     @DisplayName("Should prevent transaction on archived customer")
     void testRejectTransactionOnArchivedCustomer() {
         sampleCustomer.setArchived(true);
-        sampleCustomer.setArchivedAt(LocalDateTime.now());
+        sampleCustomer.setArchivedAt(Instant.now());
 
         when(securityUtils.getCurrentUser()).thenReturn(sampleUser);
         when(customerRepository.findByIdAndUserId(10L, 1L)).thenReturn(Optional.of(sampleCustomer));

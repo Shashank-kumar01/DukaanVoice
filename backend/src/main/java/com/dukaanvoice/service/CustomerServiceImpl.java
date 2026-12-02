@@ -1,5 +1,6 @@
 package com.dukaanvoice.service;
 
+import com.dukaanvoice.config.BusinessTimeConfig;
 import com.dukaanvoice.dto.CustomerCreateRequest;
 import com.dukaanvoice.dto.CustomerResponse;
 import com.dukaanvoice.dto.CustomerSummaryResponse;
@@ -15,13 +16,16 @@ import com.dukaanvoice.repository.SingleCustomerBalanceProjection;
 import com.dukaanvoice.security.SecurityUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.time.LocalDateTime;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneId;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -33,13 +37,26 @@ public class CustomerServiceImpl implements CustomerService {
     private final CustomerRepository customerRepository;
     private final LedgerEntryRepository ledgerEntryRepository;
     private final SecurityUtils securityUtils;
+    private final Clock businessClock;
 
     public CustomerServiceImpl(CustomerRepository customerRepository,
                                LedgerEntryRepository ledgerEntryRepository,
                                SecurityUtils securityUtils) {
+        this(customerRepository, ledgerEntryRepository, securityUtils,
+                Clock.system(ZoneId.of(BusinessTimeConfig.DEFAULT_BUSINESS_TIMEZONE)));
+    }
+
+    @Autowired
+    public CustomerServiceImpl(CustomerRepository customerRepository,
+                               LedgerEntryRepository ledgerEntryRepository,
+                               SecurityUtils securityUtils,
+                               Clock businessClock) {
         this.customerRepository = customerRepository;
         this.ledgerEntryRepository = ledgerEntryRepository;
         this.securityUtils = securityUtils;
+        this.businessClock = businessClock != null
+                ? businessClock
+                : Clock.system(ZoneId.of(BusinessTimeConfig.DEFAULT_BUSINESS_TIMEZONE));
     }
 
     @Override
@@ -96,7 +113,7 @@ public class CustomerServiceImpl implements CustomerService {
                 : BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
         BigDecimal outstanding = credit.subtract(payment);
         long count = balance != null && balance.getEntryCount() != null ? balance.getEntryCount() : 0L;
-        LocalDateTime lastTx = balance != null ? balance.getLastTransaction() : null;
+        Instant lastTx = balance != null ? balance.getLastTransaction() : null;
 
         return new CustomerSummaryResponse(
                 customer.getId(),
@@ -141,7 +158,7 @@ public class CustomerServiceImpl implements CustomerService {
                     : BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
             BigDecimal outstanding = credit.subtract(payment);
             long count = b != null && b.getEntryCount() != null ? b.getEntryCount() : 0L;
-            LocalDateTime lastTx = b != null ? b.getLastTransaction() : null;
+            Instant lastTx = b != null ? b.getLastTransaction() : null;
 
             return new CustomerSummaryResponse(
                     c.getId(),
@@ -173,7 +190,7 @@ public class CustomerServiceImpl implements CustomerService {
         }
 
         customer.setArchived(true);
-        customer.setArchivedAt(LocalDateTime.now());
+        customer.setArchivedAt(Instant.now(businessClock));
         customerRepository.save(customer);
         log.info("Customer {} safely archived (soft-deleted) for user {}", customerId, userId);
     }

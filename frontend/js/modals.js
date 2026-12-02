@@ -5,7 +5,7 @@
  */
 
 import { customerApi, ledgerApi, expenseApi } from './api.js';
-import { formatCurrency } from './formatters.js';
+import { formatCurrency, getBusinessCalendarDate } from './formatters.js';
 import { t, applyTranslations, translateCategory } from './i18n.js';
 
 let txnSuccessCallback = null;
@@ -388,7 +388,7 @@ export const openExpenseModal = async (onSuccess = null) => {
 
   document.getElementById('exp-amount-input').value = '';
   document.getElementById('exp-desc-input').value = '';
-  document.getElementById('exp-date-input').value = new Date().toISOString().split('T')[0];
+  document.getElementById('exp-date-input').value = getBusinessCalendarDate();
   document.getElementById('exp-mode-select').value = 'CASH';
 
   const select = document.getElementById('exp-category-select');

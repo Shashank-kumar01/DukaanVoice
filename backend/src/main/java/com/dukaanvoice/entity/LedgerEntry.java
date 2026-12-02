@@ -2,7 +2,7 @@ package com.dukaanvoice.entity;
 
 import jakarta.persistence.*;
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 @Entity
 @Table(name = "ledger_entries", indexes = {
@@ -36,42 +36,43 @@ public class LedgerEntry {
     private String notes;
 
     @Column(name = "transaction_date", nullable = false)
-    private LocalDateTime transactionDate;
+    private Instant transactionDate;
 
     @Column(name = "idempotency_key", length = 64)
     private String idempotencyKey;
 
     @Column(name = "created_at", nullable = false, updatable = false)
-    private LocalDateTime createdAt;
+    private Instant createdAt;
 
     @Column(name = "updated_at", nullable = false)
-    private LocalDateTime updatedAt;
+    private Instant updatedAt;
 
     public LedgerEntry() {
     }
 
-    public LedgerEntry(User user, Customer customer, LedgerEntryType entryType, BigDecimal amount, String notes, LocalDateTime transactionDate, String idempotencyKey) {
+    public LedgerEntry(User user, Customer customer, LedgerEntryType entryType, BigDecimal amount, String notes, Instant transactionDate, String idempotencyKey) {
         this.user = user;
         this.customer = customer;
         this.entryType = entryType;
         this.amount = amount;
         this.notes = notes;
-        this.transactionDate = transactionDate != null ? transactionDate : LocalDateTime.now();
+        this.transactionDate = transactionDate != null ? transactionDate : Instant.now();
         this.idempotencyKey = idempotencyKey;
     }
 
     @PrePersist
     protected void onCreate() {
-        this.createdAt = LocalDateTime.now();
-        this.updatedAt = LocalDateTime.now();
+        Instant now = Instant.now();
+        this.createdAt = now;
+        this.updatedAt = now;
         if (this.transactionDate == null) {
-            this.transactionDate = LocalDateTime.now();
+            this.transactionDate = now;
         }
     }
 
     @PreUpdate
     protected void onUpdate() {
-        this.updatedAt = LocalDateTime.now();
+        this.updatedAt = Instant.now();
     }
 
     public Long getId() {
@@ -122,11 +123,11 @@ public class LedgerEntry {
         this.notes = notes;
     }
 
-    public LocalDateTime getTransactionDate() {
+    public Instant getTransactionDate() {
         return transactionDate;
     }
 
-    public void setTransactionDate(LocalDateTime transactionDate) {
+    public void setTransactionDate(Instant transactionDate) {
         this.transactionDate = transactionDate;
     }
 
@@ -138,19 +139,19 @@ public class LedgerEntry {
         this.idempotencyKey = idempotencyKey;
     }
 
-    public LocalDateTime getCreatedAt() {
+    public Instant getCreatedAt() {
         return createdAt;
     }
 
-    public void setCreatedAt(LocalDateTime createdAt) {
+    public void setCreatedAt(Instant createdAt) {
         this.createdAt = createdAt;
     }
 
-    public LocalDateTime getUpdatedAt() {
+    public Instant getUpdatedAt() {
         return updatedAt;
     }
 
-    public void setUpdatedAt(LocalDateTime updatedAt) {
+    public void setUpdatedAt(Instant updatedAt) {
         this.updatedAt = updatedAt;
     }
 }

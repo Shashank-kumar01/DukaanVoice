@@ -212,7 +212,7 @@ SPRING_PROFILES_ACTIVE=prod
 PORT=8080
 
 # Database Configuration (Local MySQL)
-SPRING_DATASOURCE_URL=jdbc:mysql://127.0.0.1:3306/dukaanvoice_db?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
+SPRING_DATASOURCE_URL=jdbc:mysql://127.0.0.1:3306/dukaanvoice_db?useSSL=false&serverTimezone=UTC&forceConnectionTimeZoneToSession=true&allowPublicKeyRetrieval=true
 SPRING_DATASOURCE_USERNAME=dukaanvoice_user
 SPRING_DATASOURCE_PASSWORD=STRONG_DB_PASSWORD_HERE
 

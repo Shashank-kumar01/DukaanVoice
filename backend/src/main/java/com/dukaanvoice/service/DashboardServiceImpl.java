@@ -1,5 +1,6 @@
 package com.dukaanvoice.service;
 
+import com.dukaanvoice.config.BusinessTimeConfig;
 import com.dukaanvoice.dto.CustomerSummaryResponse;
 import com.dukaanvoice.dto.DailyBusinessSummaryResponse;
 import com.dukaanvoice.dto.DashboardStatsResponse;
@@ -12,16 +13,15 @@ import com.dukaanvoice.repository.CustomerRepository;
 import com.dukaanvoice.repository.ExpenseRepository;
 import com.dukaanvoice.repository.LedgerEntryRepository;
 import com.dukaanvoice.security.SecurityUtils;
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -33,29 +33,30 @@ public class DashboardServiceImpl implements DashboardService {
     private final LedgerEntryRepository ledgerEntryRepository;
     private final ExpenseRepository expenseRepository;
     private final SecurityUtils securityUtils;
-    private final String configuredTimezone;
+    private final Clock businessClock;
 
     public DashboardServiceImpl(CustomerRepository customerRepository,
                                 LedgerEntryRepository ledgerEntryRepository,
                                 ExpenseRepository expenseRepository,
                                 SecurityUtils securityUtils,
-                                @Value("${dukaanvoice.timezone:Asia/Kolkata}") String configuredTimezone) {
+                                String configuredTimezone) {
+        this(customerRepository, ledgerEntryRepository, expenseRepository, securityUtils,
+                Clock.system(BusinessTimeConfig.resolveZoneId(configuredTimezone)));
+    }
+
+    @Autowired
+    public DashboardServiceImpl(CustomerRepository customerRepository,
+                                LedgerEntryRepository ledgerEntryRepository,
+                                ExpenseRepository expenseRepository,
+                                SecurityUtils securityUtils,
+                                Clock businessClock) {
         this.customerRepository = customerRepository;
         this.ledgerEntryRepository = ledgerEntryRepository;
         this.expenseRepository = expenseRepository;
         this.securityUtils = securityUtils;
-        this.configuredTimezone = configuredTimezone;
-    }
-
-    private ZoneId getShopkeeperZoneId() {
-        try {
-            if (StringUtils.hasText(configuredTimezone)) {
-                return ZoneId.of(configuredTimezone.trim());
-            }
-        } catch (Exception e) {
-            // fallback
-        }
-        return ZoneId.of("Asia/Kolkata");
+        this.businessClock = businessClock != null
+                ? businessClock
+                : Clock.system(ZoneId.of(BusinessTimeConfig.DEFAULT_BUSINESS_TIMEZONE));
     }
 
     @Override
@@ -111,17 +112,18 @@ public class DashboardServiceImpl implements DashboardService {
         debtorList.sort((d1, d2) -> d2.getOutstandingBalance().compareTo(d1.getOutstandingBalance()));
         List<CustomerSummaryResponse> topDebtors = debtorList.stream().limit(5).collect(Collectors.toList());
 
-        // Today's statistics using configured timezone
-        LocalDate today = LocalDate.now(getShopkeeperZoneId());
-        LocalDateTime startOfToday = today.atStartOfDay();
-        LocalDateTime endOfToday = today.atTime(LocalTime.MAX);
+        // Today's statistics using configured business timezone with half-open UTC Instant boundaries
+        ZoneId businessZone = businessClock.getZone();
+        LocalDate today = LocalDate.now(businessClock);
+        Instant startOfToday = BusinessTimeConfig.startOfBusinessDay(today, businessZone);
+        Instant endOfTodayExclusive = BusinessTimeConfig.endOfBusinessDayExclusive(today, businessZone);
 
         BigDecimal todayCreditGiven = ledgerEntryRepository.sumAmountByUserIdAndEntryTypeAndDateBetween(
-                userId, LedgerEntryType.CREDIT_GIVEN, startOfToday, endOfToday
+                userId, LedgerEntryType.CREDIT_GIVEN, startOfToday, endOfTodayExclusive
         ).setScale(2, RoundingMode.HALF_UP);
 
         BigDecimal todayPaymentReceived = ledgerEntryRepository.sumAmountByUserIdAndEntryTypeAndDateBetween(
-                userId, LedgerEntryType.PAYMENT_RECEIVED, startOfToday, endOfToday
+                userId, LedgerEntryType.PAYMENT_RECEIVED, startOfToday, endOfTodayExclusive
         ).setScale(2, RoundingMode.HALF_UP);
 
         BigDecimal todayExpenses = expenseRepository.sumAmountByUserIdAndExpenseDate(userId, today)
@@ -163,25 +165,26 @@ public class DashboardServiceImpl implements DashboardService {
     @Transactional(readOnly = true)
     public DailyBusinessSummaryResponse getDailyBusinessSummary(LocalDate date) {
         Long userId = securityUtils.getCurrentUserId();
-        LocalDate targetDate = date != null ? date : LocalDate.now(getShopkeeperZoneId());
+        ZoneId businessZone = businessClock.getZone();
+        LocalDate targetDate = date != null ? date : LocalDate.now(businessClock);
 
-        LocalDateTime startOfDay = targetDate.atStartOfDay();
-        LocalDateTime endOfDay = targetDate.atTime(LocalTime.MAX);
+        Instant startOfDay = BusinessTimeConfig.startOfBusinessDay(targetDate, businessZone);
+        Instant endOfDayExclusive = BusinessTimeConfig.endOfBusinessDayExclusive(targetDate, businessZone);
 
         BigDecimal creditGiven = ledgerEntryRepository.sumAmountByUserIdAndEntryTypeAndDateBetween(
-                userId, LedgerEntryType.CREDIT_GIVEN, startOfDay, endOfDay
+                userId, LedgerEntryType.CREDIT_GIVEN, startOfDay, endOfDayExclusive
         ).setScale(2, RoundingMode.HALF_UP);
 
         long creditGivenCount = ledgerEntryRepository.countByUserIdAndEntryTypeAndDateBetween(
-                userId, LedgerEntryType.CREDIT_GIVEN, startOfDay, endOfDay
+                userId, LedgerEntryType.CREDIT_GIVEN, startOfDay, endOfDayExclusive
         );
 
         BigDecimal paymentReceived = ledgerEntryRepository.sumAmountByUserIdAndEntryTypeAndDateBetween(
-                userId, LedgerEntryType.PAYMENT_RECEIVED, startOfDay, endOfDay
+                userId, LedgerEntryType.PAYMENT_RECEIVED, startOfDay, endOfDayExclusive
         ).setScale(2, RoundingMode.HALF_UP);
 
         long paymentReceivedCount = ledgerEntryRepository.countByUserIdAndEntryTypeAndDateBetween(
-                userId, LedgerEntryType.PAYMENT_RECEIVED, startOfDay, endOfDay
+                userId, LedgerEntryType.PAYMENT_RECEIVED, startOfDay, endOfDayExclusive
         );
 
         BigDecimal expenses = expenseRepository.sumAmountByUserIdAndExpenseDate(userId, targetDate)
@@ -192,7 +195,7 @@ public class DashboardServiceImpl implements DashboardService {
         BigDecimal netCashflow = paymentReceived.subtract(expenses);
 
         long activeCustomersCount = ledgerEntryRepository.countDistinctCustomersByUserIdAndDateBetween(
-                userId, startOfDay, endOfDay
+                userId, startOfDay, endOfDayExclusive
         );
 
         return new DailyBusinessSummaryResponse(

@@ -2,8 +2,8 @@ package com.dukaanvoice.dto;
 
 import com.dukaanvoice.entity.PaymentMode;
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 
 public class ExpenseResponse {
 
@@ -15,20 +15,20 @@ public class ExpenseResponse {
     private PaymentMode paymentMode;
     private LocalDate expenseDate;
     private String idempotencyKey;
-    private LocalDateTime createdAt;
+    private Instant createdAt;
 
     public ExpenseResponse() {
     }
 
     public ExpenseResponse(Long id, Long categoryId, String categoryName, BigDecimal amount,
                            String description, PaymentMode paymentMode, LocalDate expenseDate,
-                           LocalDateTime createdAt) {
+                           Instant createdAt) {
         this(id, categoryId, categoryName, amount, description, paymentMode, expenseDate, null, createdAt);
     }
 
     public ExpenseResponse(Long id, Long categoryId, String categoryName, BigDecimal amount,
                            String description, PaymentMode paymentMode, LocalDate expenseDate,
-                           String idempotencyKey, LocalDateTime createdAt) {
+                           String idempotencyKey, Instant createdAt) {
         this.id = id;
         this.categoryId = categoryId;
         this.categoryName = categoryName;
@@ -104,11 +104,11 @@ public class ExpenseResponse {
         this.idempotencyKey = idempotencyKey;
     }
 
-    public LocalDateTime getCreatedAt() {
+    public Instant getCreatedAt() {
         return createdAt;
     }
 
-    public void setCreatedAt(LocalDateTime createdAt) {
+    public void setCreatedAt(Instant createdAt) {
         this.createdAt = createdAt;
     }
 }

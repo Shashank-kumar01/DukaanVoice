@@ -2,7 +2,7 @@ package com.dukaanvoice.dto;
 
 import com.dukaanvoice.entity.LedgerEntryType;
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 public class LedgerEntryResponse {
 
@@ -12,16 +12,16 @@ public class LedgerEntryResponse {
     private LedgerEntryType entryType;
     private BigDecimal amount;
     private String notes;
-    private LocalDateTime transactionDate;
+    private Instant transactionDate;
     private String idempotencyKey;
-    private LocalDateTime createdAt;
+    private Instant createdAt;
 
     public LedgerEntryResponse() {
     }
 
     public LedgerEntryResponse(Long id, Long customerId, String customerName, LedgerEntryType entryType,
-                               BigDecimal amount, String notes, LocalDateTime transactionDate,
-                               String idempotencyKey, LocalDateTime createdAt) {
+                               BigDecimal amount, String notes, Instant transactionDate,
+                               String idempotencyKey, Instant createdAt) {
         this.id = id;
         this.customerId = customerId;
         this.customerName = customerName;
@@ -81,11 +81,11 @@ public class LedgerEntryResponse {
         this.notes = notes;
     }
 
-    public LocalDateTime getTransactionDate() {
+    public Instant getTransactionDate() {
         return transactionDate;
     }
 
-    public void setTransactionDate(LocalDateTime transactionDate) {
+    public void setTransactionDate(Instant transactionDate) {
         this.transactionDate = transactionDate;
     }
 
@@ -97,11 +97,11 @@ public class LedgerEntryResponse {
         this.idempotencyKey = idempotencyKey;
     }
 
-    public LocalDateTime getCreatedAt() {
+    public Instant getCreatedAt() {
         return createdAt;
     }
 
-    public void setCreatedAt(LocalDateTime createdAt) {
+    public void setCreatedAt(Instant createdAt) {
         this.createdAt = createdAt;
     }
 }

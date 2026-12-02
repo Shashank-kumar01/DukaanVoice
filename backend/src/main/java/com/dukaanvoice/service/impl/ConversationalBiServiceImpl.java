@@ -1,5 +1,6 @@
 package com.dukaanvoice.service.impl;
 
+import com.dukaanvoice.config.BusinessTimeConfig;
 import com.dukaanvoice.dto.voice.*;
 import com.dukaanvoice.entity.Customer;
 import com.dukaanvoice.entity.LedgerEntry;
@@ -9,16 +10,16 @@ import com.dukaanvoice.service.ConversationalBiService;
 import com.dukaanvoice.service.util.DevanagariTransliterator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
@@ -38,25 +39,37 @@ public class ConversationalBiServiceImpl implements ConversationalBiService {
     private final LedgerEntryRepository ledgerEntryRepository;
     private final ExpenseRepository expenseRepository;
     private final CustomerRepository customerRepository;
-    private final String configuredTimezone;
+    private final Clock businessClock;
 
     public ConversationalBiServiceImpl(
             LedgerEntryRepository ledgerEntryRepository,
             ExpenseRepository expenseRepository,
             CustomerRepository customerRepository,
-            @Value("${dukaanvoice.timezone:Asia/Kolkata}") String configuredTimezone) {
+            String configuredTimezone) {
+        this(ledgerEntryRepository, expenseRepository, customerRepository,
+                Clock.system(BusinessTimeConfig.resolveZoneId(configuredTimezone)));
+    }
+
+    @Autowired
+    public ConversationalBiServiceImpl(
+            LedgerEntryRepository ledgerEntryRepository,
+            ExpenseRepository expenseRepository,
+            CustomerRepository customerRepository,
+            Clock businessClock) {
         this.ledgerEntryRepository = ledgerEntryRepository;
         this.expenseRepository = expenseRepository;
         this.customerRepository = customerRepository;
-        this.configuredTimezone = configuredTimezone;
+        this.businessClock = businessClock != null
+                ? businessClock
+                : Clock.system(ZoneId.of(BusinessTimeConfig.DEFAULT_BUSINESS_TIMEZONE));
     }
 
     @Override
     public VoiceInterpretResponse processBiQuery(Long userId, VoiceIntent intent, String customerName, String language, String rawTranscript) {
-        ZoneId zoneId = getShopkeeperZoneId();
-        LocalDate today = LocalDate.now(zoneId);
-        LocalDateTime startOfDay = today.atStartOfDay();
-        LocalDateTime endOfDay = today.atTime(LocalTime.MAX);
+        ZoneId zoneId = businessClock.getZone();
+        LocalDate today = LocalDate.now(businessClock);
+        Instant startOfDay = BusinessTimeConfig.startOfBusinessDay(today, zoneId);
+        Instant endOfDayExclusive = BusinessTimeConfig.endOfBusinessDayExclusive(today, zoneId);
         boolean isHindi = isHindi(language);
 
         VoiceInterpretResponse response = new VoiceInterpretResponse();
@@ -67,16 +80,16 @@ public class ConversationalBiServiceImpl implements ConversationalBiService {
 
         switch (intent) {
             case TODAY_CREDIT_SUMMARY:
-                return handleTodayCreditSummary(userId, today, startOfDay, endOfDay, isHindi, response);
+                return handleTodayCreditSummary(userId, today, startOfDay, endOfDayExclusive, isHindi, response);
 
             case TODAY_PAYMENT_SUMMARY:
-                return handleTodayPaymentSummary(userId, today, startOfDay, endOfDay, isHindi, response);
+                return handleTodayPaymentSummary(userId, today, startOfDay, endOfDayExclusive, isHindi, response);
 
             case TODAY_EXPENSE_SUMMARY:
                 return handleTodayExpenseSummary(userId, today, isHindi, response);
 
             case DAILY_BUSINESS_SUMMARY:
-                return handleDailyBusinessSummary(userId, today, startOfDay, endOfDay, isHindi, response);
+                return handleDailyBusinessSummary(userId, today, startOfDay, endOfDayExclusive, isHindi, response);
 
             case CUSTOMER_BALANCE:
                 return handleCustomerBalance(userId, customerName, isHindi, response);
@@ -100,17 +113,17 @@ public class ConversationalBiServiceImpl implements ConversationalBiService {
     /**
      * Today's Credit Given Summary
      */
-    private VoiceInterpretResponse handleTodayCreditSummary(Long userId, LocalDate today, LocalDateTime startOfDay, LocalDateTime endOfDay, boolean isHindi, VoiceInterpretResponse response) {
+    private VoiceInterpretResponse handleTodayCreditSummary(Long userId, LocalDate today, Instant startOfDay, Instant endOfDayExclusive, boolean isHindi, VoiceInterpretResponse response) {
         BigDecimal creditSum = safeBigDecimal(ledgerEntryRepository.sumAmountByUserIdAndEntryTypeAndDateBetween(
-                userId, LedgerEntryType.CREDIT_GIVEN, startOfDay, endOfDay
+                userId, LedgerEntryType.CREDIT_GIVEN, startOfDay, endOfDayExclusive
         ));
 
         long txCount = ledgerEntryRepository.countByUserIdAndEntryTypeAndDateBetween(
-                userId, LedgerEntryType.CREDIT_GIVEN, startOfDay, endOfDay
+                userId, LedgerEntryType.CREDIT_GIVEN, startOfDay, endOfDayExclusive
         );
 
         long customerCount = ledgerEntryRepository.countDistinctCustomersByUserIdAndEntryTypeAndDateBetween(
-                userId, LedgerEntryType.CREDIT_GIVEN, startOfDay, endOfDay
+                userId, LedgerEntryType.CREDIT_GIVEN, startOfDay, endOfDayExclusive
         );
 
         ConversationalSummaryDto summary = new ConversationalSummaryDto();
@@ -156,17 +169,17 @@ public class ConversationalBiServiceImpl implements ConversationalBiService {
     /**
      * Today's Payment Received Summary
      */
-    private VoiceInterpretResponse handleTodayPaymentSummary(Long userId, LocalDate today, LocalDateTime startOfDay, LocalDateTime endOfDay, boolean isHindi, VoiceInterpretResponse response) {
+    private VoiceInterpretResponse handleTodayPaymentSummary(Long userId, LocalDate today, Instant startOfDay, Instant endOfDayExclusive, boolean isHindi, VoiceInterpretResponse response) {
         BigDecimal paymentSum = safeBigDecimal(ledgerEntryRepository.sumAmountByUserIdAndEntryTypeAndDateBetween(
-                userId, LedgerEntryType.PAYMENT_RECEIVED, startOfDay, endOfDay
+                userId, LedgerEntryType.PAYMENT_RECEIVED, startOfDay, endOfDayExclusive
         ));
 
         long txCount = ledgerEntryRepository.countByUserIdAndEntryTypeAndDateBetween(
-                userId, LedgerEntryType.PAYMENT_RECEIVED, startOfDay, endOfDay
+                userId, LedgerEntryType.PAYMENT_RECEIVED, startOfDay, endOfDayExclusive
         );
 
         long customerCount = ledgerEntryRepository.countDistinctCustomersByUserIdAndEntryTypeAndDateBetween(
-                userId, LedgerEntryType.PAYMENT_RECEIVED, startOfDay, endOfDay
+                userId, LedgerEntryType.PAYMENT_RECEIVED, startOfDay, endOfDayExclusive
         );
 
         ConversationalSummaryDto summary = new ConversationalSummaryDto();
@@ -260,13 +273,13 @@ public class ConversationalBiServiceImpl implements ConversationalBiService {
      * Explicitly displays credit given, payments received, expenses, and net cash movement separately.
      * Never labels net cash movement as profit.
      */
-    private VoiceInterpretResponse handleDailyBusinessSummary(Long userId, LocalDate today, LocalDateTime startOfDay, LocalDateTime endOfDay, boolean isHindi, VoiceInterpretResponse response) {
+    private VoiceInterpretResponse handleDailyBusinessSummary(Long userId, LocalDate today, Instant startOfDay, Instant endOfDayExclusive, boolean isHindi, VoiceInterpretResponse response) {
         BigDecimal creditSum = safeBigDecimal(ledgerEntryRepository.sumAmountByUserIdAndEntryTypeAndDateBetween(
-                userId, LedgerEntryType.CREDIT_GIVEN, startOfDay, endOfDay
+                userId, LedgerEntryType.CREDIT_GIVEN, startOfDay, endOfDayExclusive
         ));
 
         BigDecimal paymentSum = safeBigDecimal(ledgerEntryRepository.sumAmountByUserIdAndEntryTypeAndDateBetween(
-                userId, LedgerEntryType.PAYMENT_RECEIVED, startOfDay, endOfDay
+                userId, LedgerEntryType.PAYMENT_RECEIVED, startOfDay, endOfDayExclusive
         ));
 
         BigDecimal expenseSum = safeBigDecimal(expenseRepository.sumAmountByUserIdAndExpenseDate(userId, today));
@@ -275,7 +288,7 @@ public class ConversationalBiServiceImpl implements ConversationalBiService {
         BigDecimal netCashMovement = paymentSum.subtract(expenseSum).setScale(2, RoundingMode.HALF_UP);
 
         long activeCustomersCount = ledgerEntryRepository.countDistinctCustomersByUserIdAndDateBetween(
-                userId, startOfDay, endOfDay
+                userId, startOfDay, endOfDayExclusive
         );
 
         ConversationalSummaryDto summary = new ConversationalSummaryDto();
@@ -497,7 +510,8 @@ public class ConversationalBiServiceImpl implements ConversationalBiService {
         List<LedgerEntry> entries = ledgerEntryRepository.findTop10ByUserIdOrderByTransactionDateDesc(userId);
 
         List<Map<String, Object>> items = new ArrayList<>();
-        DateTimeFormatter dtf = DateTimeFormatter.ofPattern("dd MMM, hh:mm a");
+        DateTimeFormatter dtf = DateTimeFormatter.ofPattern("dd MMM, hh:mm a", Locale.ENGLISH)
+                .withZone(businessClock.getZone());
 
         for (LedgerEntry entry : entries) {
             Map<String, Object> item = new LinkedHashMap<>();
@@ -508,7 +522,7 @@ public class ConversationalBiServiceImpl implements ConversationalBiService {
             item.put("entryTypeDisplay", entry.getEntryType() == LedgerEntryType.CREDIT_GIVEN ? "Credit (उधार)" : "Payment (जमा)");
             item.put("amount", entry.getAmount());
             item.put("formattedAmount", "₹" + formatInr(entry.getAmount()));
-            item.put("transactionDate", entry.getTransactionDate() != null ? entry.getTransactionDate().format(dtf) : "");
+            item.put("transactionDate", entry.getTransactionDate() != null ? dtf.format(entry.getTransactionDate()) : "");
             item.put("notes", entry.getNotes() != null ? entry.getNotes() : "");
             items.add(item);
         }
@@ -548,17 +562,6 @@ public class ConversationalBiServiceImpl implements ConversationalBiService {
 
     private BigDecimal safeBigDecimal(BigDecimal value) {
         return value != null ? value.setScale(2, RoundingMode.HALF_UP) : BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
-    }
-
-    private ZoneId getShopkeeperZoneId() {
-        try {
-            if (StringUtils.hasText(configuredTimezone)) {
-                return ZoneId.of(configuredTimezone.trim());
-            }
-        } catch (Exception e) {
-            log.warn("Invalid configured timezone '{}', defaulting to Asia/Kolkata", configuredTimezone);
-        }
-        return ZoneId.of("Asia/Kolkata");
     }
 
     private boolean isHindi(String language) {

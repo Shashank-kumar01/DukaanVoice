@@ -2,10 +2,10 @@ import { requireAuth } from './auth.js';
 import { renderNavigation } from './nav.js';
 import { initModals } from './modals.js';
 import { reportApi } from './api.js';
-import { formatCurrency, formatShortDate } from './formatters.js';
+import { formatCurrency, formatShortDate, getBusinessCalendarDate, shiftCalendarDate } from './formatters.js';
 import { applyTranslations, t } from './i18n.js';
 
-let currentDate = new Date().toISOString().split('T')[0];
+let currentDate = getBusinessCalendarDate();
 let lastSummary = null;
 
 if (requireAuth()) {
@@ -23,17 +23,13 @@ if (requireAuth()) {
     });
 
     document.getElementById('btn-prev-day')?.addEventListener('click', () => {
-      const d = new Date(currentDate);
-      d.setDate(d.getDate() - 1);
-      currentDate = d.toISOString().split('T')[0];
+      currentDate = shiftCalendarDate(currentDate, -1);
       dateInput.value = currentDate;
       loadDailyReport(currentDate);
     });
 
     document.getElementById('btn-next-day')?.addEventListener('click', () => {
-      const d = new Date(currentDate);
-      d.setDate(d.getDate() + 1);
-      currentDate = d.toISOString().split('T')[0];
+      currentDate = shiftCalendarDate(currentDate, 1);
       dateInput.value = currentDate;
       loadDailyReport(currentDate);
     });
@@ -78,7 +74,7 @@ const loadDailyReport = async (date) => {
 const renderReportData = (summary, date) => {
   if (!summary) return;
 
-  const isToday = date === new Date().toISOString().split('T')[0];
+  const isToday = date === getBusinessCalendarDate();
   document.getElementById('report-banner-date').textContent = `${isToday ? t('today') + ', ' : ''}${formatShortDate(date)}`;
 
   const netCashflow = Number(summary.netCashflow || 0);

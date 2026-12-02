@@ -1,7 +1,7 @@
 package com.dukaanvoice.dto;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 public class CustomerSummaryResponse {
 
@@ -14,9 +14,9 @@ public class CustomerSummaryResponse {
     private BigDecimal totalCreditGiven;
     private BigDecimal totalPaymentReceived;
     private long transactionCount;
-    private LocalDateTime lastTransactionDate;
+    private Instant lastTransactionDate;
     private boolean archived;
-    private LocalDateTime createdAt;
+    private Instant createdAt;
 
     public CustomerSummaryResponse() {
     }
@@ -24,7 +24,7 @@ public class CustomerSummaryResponse {
     public CustomerSummaryResponse(Long id, String name, String phoneNumber, String address, String notes,
                                    BigDecimal outstandingBalance, BigDecimal totalCreditGiven,
                                    BigDecimal totalPaymentReceived, long transactionCount,
-                                   LocalDateTime lastTransactionDate, LocalDateTime createdAt) {
+                                   Instant lastTransactionDate, Instant createdAt) {
         this(id, name, phoneNumber, address, notes, outstandingBalance, totalCreditGiven, totalPaymentReceived,
                 transactionCount, lastTransactionDate, false, createdAt);
     }
@@ -32,7 +32,7 @@ public class CustomerSummaryResponse {
     public CustomerSummaryResponse(Long id, String name, String phoneNumber, String address, String notes,
                                    BigDecimal outstandingBalance, BigDecimal totalCreditGiven,
                                    BigDecimal totalPaymentReceived, long transactionCount,
-                                   LocalDateTime lastTransactionDate, boolean archived, LocalDateTime createdAt) {
+                                   Instant lastTransactionDate, boolean archived, Instant createdAt) {
         this.id = id;
         this.name = name;
         this.phoneNumber = phoneNumber;
@@ -119,11 +119,11 @@ public class CustomerSummaryResponse {
         this.transactionCount = transactionCount;
     }
 
-    public LocalDateTime getLastTransactionDate() {
+    public Instant getLastTransactionDate() {
         return lastTransactionDate;
     }
 
-    public void setLastTransactionDate(LocalDateTime lastTransactionDate) {
+    public void setLastTransactionDate(Instant lastTransactionDate) {
         this.lastTransactionDate = lastTransactionDate;
     }
 
@@ -135,11 +135,11 @@ public class CustomerSummaryResponse {
         this.archived = archived;
     }
 
-    public LocalDateTime getCreatedAt() {
+    public Instant getCreatedAt() {
         return createdAt;
     }
 
-    public void setCreatedAt(LocalDateTime createdAt) {
+    public void setCreatedAt(Instant createdAt) {
         this.createdAt = createdAt;
     }
 }

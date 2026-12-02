@@ -1,5 +1,6 @@
 package com.dukaanvoice.service;
 
+import com.dukaanvoice.config.BusinessTimeConfig;
 import com.dukaanvoice.dto.CategoryCreateRequest;
 import com.dukaanvoice.dto.CategoryResponse;
 import com.dukaanvoice.dto.ExpenseCreateRequest;
@@ -14,12 +15,15 @@ import com.dukaanvoice.repository.ExpenseRepository;
 import com.dukaanvoice.security.SecurityUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -32,13 +36,26 @@ public class ExpenseServiceImpl implements ExpenseService {
     private final ExpenseRepository expenseRepository;
     private final CategoryRepository categoryRepository;
     private final SecurityUtils securityUtils;
+    private final Clock businessClock;
 
     public ExpenseServiceImpl(ExpenseRepository expenseRepository,
                               CategoryRepository categoryRepository,
                               SecurityUtils securityUtils) {
+        this(expenseRepository, categoryRepository, securityUtils,
+                Clock.system(ZoneId.of(BusinessTimeConfig.DEFAULT_BUSINESS_TIMEZONE)));
+    }
+
+    @Autowired
+    public ExpenseServiceImpl(ExpenseRepository expenseRepository,
+                              CategoryRepository categoryRepository,
+                              SecurityUtils securityUtils,
+                              Clock businessClock) {
         this.expenseRepository = expenseRepository;
         this.categoryRepository = categoryRepository;
         this.securityUtils = securityUtils;
+        this.businessClock = businessClock != null
+                ? businessClock
+                : Clock.system(ZoneId.of(BusinessTimeConfig.DEFAULT_BUSINESS_TIMEZONE));
     }
 
     @Override
@@ -58,7 +75,7 @@ public class ExpenseServiceImpl implements ExpenseService {
                     .orElseThrow(() -> new ResourceNotFoundException("Category not found with ID: " + request.getCategoryId()));
         }
 
-        LocalDate expDate = request.getExpenseDate() != null ? request.getExpenseDate() : LocalDate.now();
+        LocalDate expDate = request.getExpenseDate() != null ? request.getExpenseDate() : LocalDate.now(businessClock);
 
         // Idempotency handling
         if (StringUtils.hasText(request.getIdempotencyKey())) {

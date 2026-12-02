@@ -8,7 +8,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -31,31 +31,31 @@ public interface LedgerEntryRepository extends JpaRepository<LedgerEntry, Long> 
                                              @Param("entryType") LedgerEntryType entryType);
 
     @Query("SELECT COALESCE(SUM(l.amount), 0) FROM LedgerEntry l WHERE l.user.id = :userId AND l.entryType = :entryType " +
-           "AND l.transactionDate >= :startDateTime AND l.transactionDate <= :endDateTime")
+           "AND l.transactionDate >= :startDateTime AND l.transactionDate < :endDateTime")
     BigDecimal sumAmountByUserIdAndEntryTypeAndDateBetween(@Param("userId") Long userId,
                                                            @Param("entryType") LedgerEntryType entryType,
-                                                           @Param("startDateTime") LocalDateTime startDateTime,
-                                                           @Param("endDateTime") LocalDateTime endDateTime);
+                                                           @Param("startDateTime") Instant startDateTime,
+                                                           @Param("endDateTime") Instant endDateTime);
 
     @Query("SELECT COUNT(l) FROM LedgerEntry l WHERE l.user.id = :userId AND l.entryType = :entryType " +
-           "AND l.transactionDate >= :startDateTime AND l.transactionDate <= :endDateTime")
+           "AND l.transactionDate >= :startDateTime AND l.transactionDate < :endDateTime")
     long countByUserIdAndEntryTypeAndDateBetween(@Param("userId") Long userId,
                                                  @Param("entryType") LedgerEntryType entryType,
-                                                 @Param("startDateTime") LocalDateTime startDateTime,
-                                                 @Param("endDateTime") LocalDateTime endDateTime);
+                                                 @Param("startDateTime") Instant startDateTime,
+                                                 @Param("endDateTime") Instant endDateTime);
 
     @Query("SELECT COUNT(DISTINCT l.customer.id) FROM LedgerEntry l WHERE l.user.id = :userId " +
-           "AND l.transactionDate >= :startDateTime AND l.transactionDate <= :endDateTime")
+           "AND l.transactionDate >= :startDateTime AND l.transactionDate < :endDateTime")
     long countDistinctCustomersByUserIdAndDateBetween(@Param("userId") Long userId,
-                                                      @Param("startDateTime") LocalDateTime startDateTime,
-                                                      @Param("endDateTime") LocalDateTime endDateTime);
+                                                      @Param("startDateTime") Instant startDateTime,
+                                                      @Param("endDateTime") Instant endDateTime);
 
     @Query("SELECT COUNT(DISTINCT l.customer.id) FROM LedgerEntry l WHERE l.user.id = :userId " +
-           "AND l.entryType = :entryType AND l.transactionDate >= :startDateTime AND l.transactionDate <= :endDateTime")
+           "AND l.entryType = :entryType AND l.transactionDate >= :startDateTime AND l.transactionDate < :endDateTime")
     long countDistinctCustomersByUserIdAndEntryTypeAndDateBetween(@Param("userId") Long userId,
                                                                   @Param("entryType") LedgerEntryType entryType,
-                                                                  @Param("startDateTime") LocalDateTime startDateTime,
-                                                                  @Param("endDateTime") LocalDateTime endDateTime);
+                                                                  @Param("startDateTime") Instant startDateTime,
+                                                                  @Param("endDateTime") Instant endDateTime);
 
     @Query("SELECT l.customer.id AS customerId, " +
            "SUM(CASE WHEN l.entryType = com.dukaanvoice.entity.LedgerEntryType.CREDIT_GIVEN THEN l.amount ELSE 0 END) AS totalCredit, " +

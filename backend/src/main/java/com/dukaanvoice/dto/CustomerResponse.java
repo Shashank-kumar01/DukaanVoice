@@ -1,6 +1,6 @@
 package com.dukaanvoice.dto;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 public class CustomerResponse {
 
@@ -10,17 +10,17 @@ public class CustomerResponse {
     private String address;
     private String notes;
     private boolean archived;
-    private LocalDateTime createdAt;
-    private LocalDateTime updatedAt;
+    private Instant createdAt;
+    private Instant updatedAt;
 
     public CustomerResponse() {
     }
 
-    public CustomerResponse(Long id, String name, String phoneNumber, String address, String notes, LocalDateTime createdAt, LocalDateTime updatedAt) {
+    public CustomerResponse(Long id, String name, String phoneNumber, String address, String notes, Instant createdAt, Instant updatedAt) {
         this(id, name, phoneNumber, address, notes, false, createdAt, updatedAt);
     }
 
-    public CustomerResponse(Long id, String name, String phoneNumber, String address, String notes, boolean archived, LocalDateTime createdAt, LocalDateTime updatedAt) {
+    public CustomerResponse(Long id, String name, String phoneNumber, String address, String notes, boolean archived, Instant createdAt, Instant updatedAt) {
         this.id = id;
         this.name = name;
         this.phoneNumber = phoneNumber;
@@ -79,19 +79,19 @@ public class CustomerResponse {
         this.archived = archived;
     }
 
-    public LocalDateTime getCreatedAt() {
+    public Instant getCreatedAt() {
         return createdAt;
     }
 
-    public void setCreatedAt(LocalDateTime createdAt) {
+    public void setCreatedAt(Instant createdAt) {
         this.createdAt = createdAt;
     }
 
-    public LocalDateTime getUpdatedAt() {
+    public Instant getUpdatedAt() {
         return updatedAt;
     }
 
-    public void setUpdatedAt(LocalDateTime updatedAt) {
+    public void setUpdatedAt(Instant updatedAt) {
         this.updatedAt = updatedAt;
     }
 }

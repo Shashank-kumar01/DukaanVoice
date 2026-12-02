@@ -11,8 +11,10 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
 
 /**
  * Idempotent initializer for pre-configured hackathon demo accounts.
@@ -91,24 +93,25 @@ public class DemoDataInitializer implements CommandLineRunner {
         Customer rajesh = customerRepository.save(new Customer(ramesh, "Rajesh Gupta", "+91 98567 89012", "Corner Tea Stall", "Tea stall owner; settles account every weekend"));
 
         // Ledger entries (Udhaar / Jama)
-        LocalDateTime now = LocalDateTime.now();
-        ledgerEntryRepository.save(new LedgerEntry(ramesh, priya, LedgerEntryType.CREDIT_GIVEN, new BigDecimal("540.00"), "5kg Aashirvaad Atta + 1L Fortune Mustard Oil", now.minusDays(5), "IDEMP-DEMO-RAMESH-001"));
-        ledgerEntryRepository.save(new LedgerEntry(ramesh, priya, LedgerEntryType.CREDIT_GIVEN, new BigDecimal("380.00"), "Toor Dal 1kg, Sugar 2kg, Tata Salt 1 packet", now.minusDays(3), "IDEMP-DEMO-RAMESH-002"));
-        ledgerEntryRepository.save(new LedgerEntry(ramesh, priya, LedgerEntryType.PAYMENT_RECEIVED, new BigDecimal("500.00"), "Received via GooglePay UPI", now.minusDays(1), "IDEMP-DEMO-RAMESH-003"));
+        Instant now = Instant.now();
+        LocalDate today = LocalDate.now(ZoneId.of(BusinessTimeConfig.DEFAULT_BUSINESS_TIMEZONE));
+        ledgerEntryRepository.save(new LedgerEntry(ramesh, priya, LedgerEntryType.CREDIT_GIVEN, new BigDecimal("540.00"), "5kg Aashirvaad Atta + 1L Fortune Mustard Oil", now.minus(5, ChronoUnit.DAYS), "IDEMP-DEMO-RAMESH-001"));
+        ledgerEntryRepository.save(new LedgerEntry(ramesh, priya, LedgerEntryType.CREDIT_GIVEN, new BigDecimal("380.00"), "Toor Dal 1kg, Sugar 2kg, Tata Salt 1 packet", now.minus(3, ChronoUnit.DAYS), "IDEMP-DEMO-RAMESH-002"));
+        ledgerEntryRepository.save(new LedgerEntry(ramesh, priya, LedgerEntryType.PAYMENT_RECEIVED, new BigDecimal("500.00"), "Received via GooglePay UPI", now.minus(1, ChronoUnit.DAYS), "IDEMP-DEMO-RAMESH-003"));
 
-        ledgerEntryRepository.save(new LedgerEntry(ramesh, amit, LedgerEntryType.CREDIT_GIVEN, new BigDecimal("250.00"), "Amul Gold Milk 3L + Bread + Butter", now.minusDays(2), "IDEMP-DEMO-RAMESH-004"));
+        ledgerEntryRepository.save(new LedgerEntry(ramesh, amit, LedgerEntryType.CREDIT_GIVEN, new BigDecimal("250.00"), "Amul Gold Milk 3L + Bread + Butter", now.minus(2, ChronoUnit.DAYS), "IDEMP-DEMO-RAMESH-004"));
         ledgerEntryRepository.save(new LedgerEntry(ramesh, amit, LedgerEntryType.PAYMENT_RECEIVED, new BigDecimal("250.00"), "Cash paid at counter - settled", now, "IDEMP-DEMO-RAMESH-005"));
 
-        ledgerEntryRepository.save(new LedgerEntry(ramesh, sunita, LedgerEntryType.CREDIT_GIVEN, new BigDecimal("1450.00"), "Monthly Ration Kit: Rice 10kg, Pulses, Spices", now.minusDays(4), "IDEMP-DEMO-RAMESH-006"));
+        ledgerEntryRepository.save(new LedgerEntry(ramesh, sunita, LedgerEntryType.CREDIT_GIVEN, new BigDecimal("1450.00"), "Monthly Ration Kit: Rice 10kg, Pulses, Spices", now.minus(4, ChronoUnit.DAYS), "IDEMP-DEMO-RAMESH-006"));
 
-        ledgerEntryRepository.save(new LedgerEntry(ramesh, rajesh, LedgerEntryType.CREDIT_GIVEN, new BigDecimal("620.00"), "Wagh Bakri Tea 2kg + Sugar 5kg", now.minusDays(3), "IDEMP-DEMO-RAMESH-007"));
-        ledgerEntryRepository.save(new LedgerEntry(ramesh, rajesh, LedgerEntryType.PAYMENT_RECEIVED, new BigDecimal("300.00"), "Partial cash payment", now.minusDays(1), "IDEMP-DEMO-RAMESH-008"));
+        ledgerEntryRepository.save(new LedgerEntry(ramesh, rajesh, LedgerEntryType.CREDIT_GIVEN, new BigDecimal("620.00"), "Wagh Bakri Tea 2kg + Sugar 5kg", now.minus(3, ChronoUnit.DAYS), "IDEMP-DEMO-RAMESH-007"));
+        ledgerEntryRepository.save(new LedgerEntry(ramesh, rajesh, LedgerEntryType.PAYMENT_RECEIVED, new BigDecimal("300.00"), "Partial cash payment", now.minus(1, ChronoUnit.DAYS), "IDEMP-DEMO-RAMESH-008"));
 
         // Expenses
-        expenseRepository.save(new Expense(ramesh, catStock, new BigDecimal("4200.00"), "Khari Baoli wholesale market - Basmati rice & oil tins", PaymentMode.UPI, LocalDate.now(), "IDEMP-EXP-RAMESH-001"));
-        expenseRepository.save(new Expense(ramesh, catRefreshments, new BigDecimal("120.00"), "Chai and samosa for shop helper and delivery boy", PaymentMode.CASH, LocalDate.now(), "IDEMP-EXP-RAMESH-002"));
-        expenseRepository.save(new Expense(ramesh, catPackaging, new BigDecimal("250.00"), "Plastic & cloth carry bags bundle", PaymentMode.CASH, LocalDate.now().minusDays(1), "IDEMP-EXP-RAMESH-003"));
-        expenseRepository.save(new Expense(ramesh, catElectricity, new BigDecimal("1150.00"), "BSES Yamuna electricity bill for shop", PaymentMode.UPI, LocalDate.now().minusDays(2), "IDEMP-EXP-RAMESH-004"));
+        expenseRepository.save(new Expense(ramesh, catStock, new BigDecimal("4200.00"), "Khari Baoli wholesale market - Basmati rice & oil tins", PaymentMode.UPI, today, "IDEMP-EXP-RAMESH-001"));
+        expenseRepository.save(new Expense(ramesh, catRefreshments, new BigDecimal("120.00"), "Chai and samosa for shop helper and delivery boy", PaymentMode.CASH, today, "IDEMP-EXP-RAMESH-002"));
+        expenseRepository.save(new Expense(ramesh, catPackaging, new BigDecimal("250.00"), "Plastic & cloth carry bags bundle", PaymentMode.CASH, today.minusDays(1), "IDEMP-EXP-RAMESH-003"));
+        expenseRepository.save(new Expense(ramesh, catElectricity, new BigDecimal("1150.00"), "BSES Yamuna electricity bill for shop", PaymentMode.UPI, today.minusDays(2), "IDEMP-EXP-RAMESH-004"));
 
         log.info("DemoDataInitializer: Successfully created demo store for Ramesh Kumar with initial customers, ledger, and expenses.");
     }
@@ -134,7 +137,7 @@ public class DemoDataInitializer implements CommandLineRunner {
         categoryRepository.save(new Category(suresh, "Shop Rent", "EXPENSE"));
 
         Customer vikram = customerRepository.save(new Customer(suresh, "Vikram Singh", "+91 98678 90123", "A-45, Sector 18, Noida", "Office supplies and snacks customer"));
-        ledgerEntryRepository.save(new LedgerEntry(suresh, vikram, LedgerEntryType.CREDIT_GIVEN, new BigDecimal("850.00"), "Stationery and biscuits", LocalDateTime.now().minusDays(2), "IDEMP-DEMO-SURESH-001"));
+        ledgerEntryRepository.save(new LedgerEntry(suresh, vikram, LedgerEntryType.CREDIT_GIVEN, new BigDecimal("850.00"), "Stationery and biscuits", Instant.now().minus(2, ChronoUnit.DAYS), "IDEMP-DEMO-SURESH-001"));
 
         log.info("DemoDataInitializer: Successfully created multi-tenant demo store for Suresh Verma.");
     }

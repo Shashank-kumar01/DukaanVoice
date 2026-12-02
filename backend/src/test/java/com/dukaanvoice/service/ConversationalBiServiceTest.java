@@ -22,8 +22,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -293,7 +293,7 @@ class ConversationalBiServiceTest {
     @Test
     @DisplayName("Intent 7: RECENT_TRANSACTIONS - returns recent transaction logs")
     void testRecentTransactions() {
-        LedgerEntry entry = new LedgerEntry(sampleUser, customer1, LedgerEntryType.CREDIT_GIVEN, new BigDecimal("450.00"), "milk", LocalDateTime.now(), null);
+        LedgerEntry entry = new LedgerEntry(sampleUser, customer1, LedgerEntryType.CREDIT_GIVEN, new BigDecimal("450.00"), "milk", Instant.now(), null);
         entry.setId(101L);
 
         when(ledgerEntryRepository.findTop10ByUserIdOrderByTransactionDateDesc(1L)).thenReturn(List.of(entry));

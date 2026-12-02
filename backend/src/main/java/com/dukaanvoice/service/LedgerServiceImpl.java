@@ -1,5 +1,6 @@
 package com.dukaanvoice.service;
 
+import com.dukaanvoice.config.BusinessTimeConfig;
 import com.dukaanvoice.dto.LedgerEntryCreateRequest;
 import com.dukaanvoice.dto.LedgerEntryResponse;
 import com.dukaanvoice.entity.Customer;
@@ -13,12 +14,15 @@ import com.dukaanvoice.repository.SingleCustomerBalanceProjection;
 import com.dukaanvoice.security.SecurityUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -31,13 +35,26 @@ public class LedgerServiceImpl implements LedgerService {
     private final LedgerEntryRepository ledgerEntryRepository;
     private final CustomerRepository customerRepository;
     private final SecurityUtils securityUtils;
+    private final Clock businessClock;
 
     public LedgerServiceImpl(LedgerEntryRepository ledgerEntryRepository,
                              CustomerRepository customerRepository,
                              SecurityUtils securityUtils) {
+        this(ledgerEntryRepository, customerRepository, securityUtils,
+                Clock.system(ZoneId.of(BusinessTimeConfig.DEFAULT_BUSINESS_TIMEZONE)));
+    }
+
+    @Autowired
+    public LedgerServiceImpl(LedgerEntryRepository ledgerEntryRepository,
+                             CustomerRepository customerRepository,
+                             SecurityUtils securityUtils,
+                             Clock businessClock) {
         this.ledgerEntryRepository = ledgerEntryRepository;
         this.customerRepository = customerRepository;
         this.securityUtils = securityUtils;
+        this.businessClock = businessClock != null
+                ? businessClock
+                : Clock.system(ZoneId.of(BusinessTimeConfig.DEFAULT_BUSINESS_TIMEZONE));
     }
 
     @Override
@@ -69,8 +86,10 @@ public class LedgerServiceImpl implements LedgerService {
             }
         }
 
-        // 4. Create and save entry
-        LocalDateTime txDate = request.getTransactionDate() != null ? request.getTransactionDate() : LocalDateTime.now();
+        // 4. Create and save entry as UTC Instant; manually supplied LocalDateTime is interpreted in business timezone
+        Instant txDate = request.getTransactionDate() != null
+                ? request.getTransactionDate().atZone(businessClock.getZone()).toInstant()
+                : Instant.now(businessClock);
 
         LedgerEntry entry = new LedgerEntry(
                 currentUser,

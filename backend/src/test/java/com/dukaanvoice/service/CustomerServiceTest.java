@@ -20,7 +20,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
@@ -103,8 +103,8 @@ class CustomerServiceTest {
             }
 
             @Override
-            public LocalDateTime getLastTransaction() {
-                return LocalDateTime.now();
+            public Instant getLastTransaction() {
+                return Instant.now();
             }
         };
 
@@ -139,7 +139,7 @@ class CustomerServiceTest {
     @DisplayName("Should reject updating an archived customer")
     void testUpdateCustomer_RejectsArchivedCustomer() {
         sampleCustomer.setArchived(true);
-        sampleCustomer.setArchivedAt(LocalDateTime.now());
+        sampleCustomer.setArchivedAt(Instant.now());
 
         when(securityUtils.getCurrentUserId()).thenReturn(101L);
         when(customerRepository.findByIdAndUserId(201L, 101L)).thenReturn(Optional.of(sampleCustomer));
